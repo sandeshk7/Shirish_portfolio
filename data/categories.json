@@ -1,0 +1,152 @@
+[
+  {
+    "name": "Social Media Design",
+    "slug": "social-media-design",
+    "parent_id": null,
+    "is_published": true,
+    "sort_order": 0,
+    "id": 1,
+    "created_at": "2026-12-13T13:57:07.310Z",
+    "updated_at": "2026-12-13T13:57:07.310Z"
+  },
+  {
+    "name": "Design for Fonepoints",
+    "slug": "design-for-fonepoints",
+    "parent_id": null,
+    "is_published": true,
+    "sort_order": 1,
+    "id": 2,
+    "created_at": "2026-12-13T13:57:07.313Z",
+    "updated_at": "2026-12-13T13:57:07.313Z"
+  },
+  {
+    "name": "Social Media Designs",
+    "slug": "social-media-designs",
+    "parent_id": 2,
+    "is_published": true,
+    "sort_order": 0,
+    "id": 3,
+    "created_at": "2026-12-13T13:57:07.315Z",
+    "updated_at": "2026-12-13T13:57:07.315Z"
+  },
+  {
+    "name": "In-App Designs",
+    "slug": "in-app-designs",
+    "parent_id": 2,
+    "is_published": true,
+    "sort_order": 1,
+    "id": 4,
+    "created_at": "2026-12-13T13:57:07.317Z",
+    "updated_at": "2026-12-13T13:57:07.317Z"
+  },
+  {
+    "name": "Banners",
+    "slug": "banners",
+    "parent_id": 4,
+    "is_published": true,
+    "sort_order": 0,
+    "id": 5,
+    "created_at": "2026-12-13T13:57:07.319Z",
+    "updated_at": "2026-12-13T13:57:07.319Z"
+  },
+  {
+    "name": "Highlights",
+    "slug": "highlights",
+    "parent_id": 4,
+    "is_published": true,
+    "sort_order": 1,
+    "id": 6,
+    "created_at": "2026-12-13T13:57:07.321Z",
+    "updated_at": "2026-12-13T13:57:07.321Z"
+  },
+  {
+    "name": "Roadblocks",
+    "slug": "roadblocks",
+    "parent_id": 4,
+    "is_published": true,
+    "sort_order": 2,
+    "id": 7,
+    "created_at": "2026-12-13T13:57:07.323Z",
+    "updated_at": "2026-12-13T13:57:07.323Z"
+  },
+  {
+    "name": "Icons",
+    "slug": "icons",
+    "parent_id": 4,
+    "is_published": true,
+    "sort_order": 3,
+    "id": 8,
+    "created_at": "2026-12-13T13:57:07.324Z",
+    "updated_at": "2026-12-13T13:57:07.324Z"
+  },
+  {
+    "name": "Collections",
+    "slug": "collections",
+    "parent_id": 4,
+    "is_published": true,
+    "sort_order": 4,
+    "id": 9,
+    "created_at": "2026-12-13T13:57:07.326Z",
+    "updated_at": "2026-12-13T13:57:07.326Z"
+  },
+  {
+    "name": "GDN",
+    "slug": "gdn",
+    "parent_id": 2,
+    "is_published": true,
+    "sort_order": 2,
+    "id": 10,
+    "created_at": "2026-12-13T13:57:07.328Z",
+    "updated_at": "2026-12-13T13:57:07.328Z"
+  },
+  {
+    "name": "Other Designs",
+    "slug": "other-designs",
+    "parent_id": 2,
+    "is_published": true,
+    "sort_order": 3,
+    "id": 11,
+    "created_at": "2026-12-13T13:57:07.330Z",
+    "updated_at": "2026-12-13T13:57:07.330Z"
+  },
+  {
+    "name": "Print Designs",
+    "slug": "print-designs",
+    "parent_id": null,
+    "is_published": true,
+    "sort_order": 2,
+    "id": 12,
+    "created_at": "2026-12-13T13:57:07.332Z",
+    "updated_at": "2026-12-13T13:57:07.332Z"
+  },
+  {
+    "name": "Brand Campaign Designs",
+    "slug": "brand-campaign-designs",
+    "parent_id": null,
+    "is_published": true,
+    "sort_order": 3,
+    "id": 13,
+    "created_at": "2026-12-13T13:57:07.333Z",
+    "updated_at": "2026-12-13T13:57:07.333Z"
+  },
+  {
+    "name": "Motion Graphics",
+    "slug": "motion-graphics",
+    "parent_id": null,
+    "is_published": true,
+    "sort_order": 4,
+    "id": 14,
+    "created_at": "2026-12-13T13:57:07.335Z",
+    "updated_at": "2026-12-13T13:57:07.335Z"
+  },
+  {
+    "name": "Personal Projects",
+    "slug": "personal-projects",
+    "parent_id": null,
+    "is_published": true,
+    "sort_order": 5,
+    "id": 15,
+    "created_at": "2026-12-13T13:57:07.336Z",
+    "updated_at": "2026-12-13T13:57:07.336Z"
+  }
+]

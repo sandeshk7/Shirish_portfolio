@@ -3,6 +3,7 @@ node_modules/
 *.log
 server/uploads/*
 !server/uploads/.gitkeep
+!server/uploads/images/
 database/*.sql
 !database/.gitkeep
 .DS_Store
@@ -11,6 +12,15 @@ Thumbs.db
 # JSON data store
 /data/*
 !/data/.gitkeep
+# Public site content only; accounts, sessions and messages stay private
+!/data/categories.json
+!/data/clients.json
+!/data/projects.json
+!/data/media.json
+!/data/services.json
+!/data/case_studies.json
+!/data/experience.json
+!/data/settings.json
 server/.image-cache/
 
 # Local backups

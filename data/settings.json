@@ -1,0 +1,187 @@
+[
+  {
+    "key": "name",
+    "value": "Shirish Adhikari",
+    "id": 1,
+    "created_at": "2026-12-13T13:57:07.395Z",
+    "updated_at": "2026-12-13T13:57:07.395Z"
+  },
+  {
+    "key": "professional_title",
+    "value": "Graphic Designer & Motion Graphics Designer",
+    "id": 2,
+    "created_at": "2026-12-13T13:57:07.396Z",
+    "updated_at": "2026-12-13T13:57:07.396Z"
+  },
+  {
+    "key": "location",
+    "value": "Kathmandu, Nepal",
+    "id": 3,
+    "created_at": "2026-12-13T13:57:07.398Z",
+    "updated_at": "2026-12-13T13:57:07.398Z"
+  },
+  {
+    "key": "brand",
+    "value": "shirishcreates",
+    "id": 4,
+    "created_at": "2026-12-13T13:57:07.399Z",
+    "updated_at": "2026-12-13T13:57:07.399Z"
+  },
+  {
+    "key": "hero_headline",
+    "value": "Designing visuals that make brands impossible to ignore.",
+    "id": 5,
+    "created_at": "2026-12-13T13:57:07.401Z",
+    "updated_at": "2026-12-25T08:03:57.848Z"
+  },
+  {
+    "key": "hero_description",
+    "value": "I'm Shirish, a Graphic Designer & Motion Graphics Designer creating visual identities, digital campaigns, and compelling brand experiences.",
+    "id": 6,
+    "created_at": "2026-12-13T13:57:07.403Z",
+    "updated_at": "2026-12-25T08:03:57.860Z"
+  },
+  {
+    "key": "about_headline",
+    "value": "Behind the visuals.",
+    "id": 7,
+    "created_at": "2026-12-13T13:57:07.404Z",
+    "updated_at": "2026-12-13T13:57:07.404Z"
+  },
+  {
+    "key": "about_text",
+    "value": "Shirish Adhikari is a graphic designer and motion graphics designer based in Kathmandu, Nepal, working across fintech, agency, and independent creative projects.\n\nMy approach is typography-led and systems-minded: clear hierarchy, restrained colour, and visuals built to work across formats — from social campaigns and in-app graphics to print and motion.\n\nI care about the details that make a brand feel consistent: grids, spacing, and a strong central idea. The goal is work that is clear, contemporary, and built to be used.",
+    "id": 8,
+    "created_at": "2026-12-13T13:57:07.406Z",
+    "updated_at": "2026-12-13T13:57:07.406Z"
+  },
+  {
+    "key": "core_skills",
+    "value": [
+      "Social Media Design",
+      "Campaign Design",
+      "Brand Identity",
+      "Advertising Creatives",
+      "Motion Graphics",
+      "Digital Marketing Creatives",
+      "Promotional Design",
+      "Print & BTL Design"
+    ],
+    "id": 9,
+    "created_at": "2026-12-13T13:57:07.407Z",
+    "updated_at": "2026-12-13T13:57:07.407Z"
+  },
+  {
+    "key": "toolkit",
+    "value": [
+      "Adobe Photoshop",
+      "Adobe Illustrator",
+      "Adobe After Effects",
+      "Figma",
+      "Affinity",
+      "DaVinci Resolve",
+      "Canva"
+    ],
+    "id": 10,
+    "created_at": "2026-12-13T13:57:07.409Z",
+    "updated_at": "2026-12-13T13:57:07.409Z"
+  },
+  {
+    "key": "contact_headline",
+    "value": "Let's create something meaningful.",
+    "id": 11,
+    "created_at": "2026-12-13T13:57:07.411Z",
+    "updated_at": "2026-12-25T08:03:57.871Z"
+  },
+  {
+    "key": "contact_email",
+    "value": "",
+    "id": 12,
+    "created_at": "2026-12-13T13:57:07.412Z",
+    "updated_at": "2026-12-13T13:57:07.412Z"
+  },
+  {
+    "key": "social_instagram",
+    "value": "shirish00007",
+    "id": 13,
+    "created_at": "2026-12-13T13:57:07.414Z",
+    "updated_at": "2026-12-13T13:57:07.414Z"
+  },
+  {
+    "key": "social_behance",
+    "value": "",
+    "id": 14,
+    "created_at": "2026-12-13T13:57:07.416Z",
+    "updated_at": "2026-12-13T13:57:07.416Z"
+  },
+  {
+    "key": "social_linkedin",
+    "value": "",
+    "id": 15,
+    "created_at": "2026-12-13T13:57:07.417Z",
+    "updated_at": "2026-12-13T13:57:07.417Z"
+  },
+  {
+    "key": "available_for_freelance",
+    "value": true,
+    "id": 16,
+    "created_at": "2026-12-13T13:57:07.419Z",
+    "updated_at": "2026-12-13T13:57:07.419Z"
+  },
+  {
+    "key": "availability_text",
+    "value": "Available for freelance work",
+    "id": 17,
+    "created_at": "2026-12-13T13:57:07.421Z",
+    "updated_at": "2026-12-13T13:57:07.421Z"
+  },
+  {
+    "key": "site_title",
+    "value": "Shirish Adhikari — Graphic Designer & Motion Graphics Designer",
+    "id": 18,
+    "created_at": "2026-12-13T13:57:07.423Z",
+    "updated_at": "2026-12-13T13:57:07.423Z"
+  },
+  {
+    "key": "meta_description",
+    "value": "Portfolio of Shirish Adhikari, a Graphic Designer & Motion Graphics Designer based in Kathmandu, Nepal.",
+    "id": 19,
+    "created_at": "2026-12-13T13:57:07.425Z",
+    "updated_at": "2026-12-13T13:57:07.425Z"
+  },
+  {
+    "key": "footer_note",
+    "value": "",
+    "id": 20,
+    "created_at": "2026-12-13T13:57:07.427Z",
+    "updated_at": "2026-12-25T08:03:57.882Z"
+  },
+  {
+    "key": "cv_url",
+    "value": "",
+    "id": 21,
+    "created_at": "2026-12-13T13:57:07.429Z",
+    "updated_at": "2026-12-13T13:57:07.429Z"
+  },
+  {
+    "key": "cv_name",
+    "value": "",
+    "id": 22,
+    "created_at": "2026-12-13T13:57:07.431Z",
+    "updated_at": "2026-12-13T13:57:07.431Z"
+  },
+  {
+    "key": "contact_intro",
+    "value": "Have a project in mind, or just want to say hello? Share a few details and I will get back to you.",
+    "id": 23,
+    "created_at": "2026-12-13T14:09:39.969Z",
+    "updated_at": "2026-12-13T14:09:39.969Z"
+  },
+  {
+    "key": "starting_price",
+    "value": "Rs 999",
+    "id": 24,
+    "created_at": "2026-12-25T08:17:57.132Z",
+    "updated_at": "2026-12-25T08:17:57.132Z"
+  }
+]
