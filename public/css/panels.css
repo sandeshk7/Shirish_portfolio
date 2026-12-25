@@ -9,9 +9,11 @@ html.lenis {
 
 /* Hero --------------------------------------------------------------------- */
 .hero.hero--stage {
-  min-height: clamp(600px, calc(100svh - var(--header-h) - var(--frame) * 2), 760px);
+  /* As tall as the window allows, but never so tall that the posters outgrow half the width */
+  --hero-h: clamp(500px, min(calc(100svh - var(--header-h) - var(--frame) * 2), 48vw), 1400px);
+  min-height: var(--hero-h);
   margin: 0 var(--frame);
-  padding: var(--space-7) 0;
+  padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-container);
   background: linear-gradient(160deg, var(--surface), var(--bg) 60%);
@@ -19,9 +21,18 @@ html.lenis {
 
 .hero-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-8);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(24px, 3vw, 72px);
   align-items: center;
+}
+
+.hero--stage > .hero-split {
+  padding: 0 var(--frame) 0 calc(var(--gutter) - var(--frame));
+}
+
+.hero-copy {
+  container-type: inline-size;
+  padding: var(--space-6) 0;
 }
 
 .hero-role {
@@ -32,7 +43,8 @@ html.lenis {
 
 .hero.hero--stage h1 {
   max-width: none;
-  font-size: clamp(2.625rem, 1rem + 4.05vw, 5.25rem);
+  /* Sized to its column, so the longest line reaches across it */
+  font-size: clamp(2.625rem, 13.4cqi, 11rem);
 }
 
 :root[data-theme="night"] .hero h1 .w.w--accent {
@@ -61,7 +73,8 @@ html.lenis {
   grid-template-columns: 2fr 1fr;
   grid-template-rows: 1fr 1fr;
   gap: var(--frame);
-  aspect-ratio: 6 / 5;
+  width: min(calc((var(--hero-h) - var(--frame) * 2) * 1.2), 56vw);
+  height: calc(var(--hero-h) - var(--frame) * 2 - 2px);
 }
 
 .hero-work a {
@@ -498,12 +511,22 @@ html.lenis {
 
   .hero.hero--stage {
     min-height: 0;
-    padding: var(--space-7) 0;
   }
 
-  .hero-split {
+  .hero--stage > .hero-split {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-7);
+    gap: 0;
+    padding: 0 var(--frame) var(--frame);
+  }
+
+  .hero-copy {
+    padding: var(--space-7) calc(var(--gutter) - var(--frame));
+  }
+
+  .hero-work {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 6 / 5;
   }
 }
 
@@ -575,3 +598,20 @@ main > .section .container {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' fill='none' stroke='%23f5c518'%3E%3Cpath d='M35.500 0v35.500H0'/%3E%3C/svg%3E") 100% 100% no-repeat;
 }
 
+/* Wide screens: the heading sits beside the projects, so a poster still fits the window */
+@media (min-width: 1440px) {
+  #projects .container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.8fr);
+    gap: var(--space-8);
+    align-items: start;
+  }
+
+  #projects .section-head {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-6));
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    margin-bottom: 0;
+  }
+}

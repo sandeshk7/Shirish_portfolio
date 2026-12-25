@@ -133,6 +133,12 @@ h3 {
   color: var(--accent-text);
 }
 
+/* Every page uses the full window width.
+   A length, not `none`, because --max is also used inside calc(). */
+:root {
+  --max: 100vw;
+}
+
 /* Header */
 .wordmark {
   font-size: 1.75rem;
@@ -787,5 +793,27 @@ h3 {
 @media (max-width: 1400px) {
   .header-status {
     display: none;
+  }
+}
+
+/* Wide screens: as many gallery columns as the pieces can fill */
+@media (min-width: 1440px) {
+  .masonry:has(> :first-child:nth-last-child(4)),
+  .masonry:has(> :first-child:nth-last-child(7)),
+  .masonry:has(> :first-child:nth-last-child(8)),
+  .masonry:has(> :first-child:nth-last-child(n + 10)) {
+    column-count: 4;
+  }
+
+  .masonry:has(> :first-child:nth-last-child(5)) {
+    column-count: 5;
+  }
+}
+
+@media (min-width: 961px) {
+  .service-preview-placeholder {
+    aspect-ratio: auto;
+    height: clamp(360px, 56vh, 640px);
+    min-height: 0;
   }
 }

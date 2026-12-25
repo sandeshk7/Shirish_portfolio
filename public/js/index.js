@@ -102,7 +102,7 @@
     flattenNodes(tree).forEach(function (node) { names.set(Number(node.id), node.name); });
     host.innerHTML = chosen.map(function (entry, i) {
       return '<a href="' + projectUrl(entry.project) + '">' +
-        '<img ' + Site.imgAttrs(entry.media.file_path, i ? '(max-width: 960px) 32vw, 16vw' : '(max-width: 960px) 64vw, 32vw', [480, 800, 1200]) +
+        '<img ' + Site.imgAttrs(entry.media.file_path, i ? '(max-width: 960px) 32vw, 19vw' : '(max-width: 960px) 64vw, 37vw', [480, 800, 1200]) +
         ' alt="' + esc(entry.media.alt_text || displayTitle(entry.project, names)) + '" decoding="async"></a>';
     }).join('');
   }
