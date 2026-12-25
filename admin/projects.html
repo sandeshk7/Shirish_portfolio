@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projects — SHIRISH CMS</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+</head>
+<body data-page="projects.html" data-title="Projects">
+  <div class="admin-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-sm" id="menu-toggle" type="button">Menu</button>
+        <h1 id="page-title">Projects</h1>
+        <span class="spacer"></span>
+      </header>
+      <main class="content">
+        <div class="toolbar">
+          <button class="btn btn-primary" id="new-project" type="button">New Project</button>
+          <span class="spacer"></span>
+          <span class="muted" id="list-count"></span>
+        </div>
+
+        <section class="panel hidden" id="editor-panel">
+          <h2 id="editor-heading">New Project</h2>
+          <form id="project-form">
+            <div class="grid-2">
+              <div class="field"><label for="pf-title">Title</label>
+                <input id="pf-title" type="text" required></div>
+              <div class="field"><label for="pf-slug">Slug</label>
+                <input id="pf-slug" type="text" placeholder="auto from title"></div>
+              <div class="field"><label for="pf-category">Category</label>
+                <select id="pf-category" required></select></div>
+              <div class="field"><label for="pf-subcategory">Subcategory</label>
+                <select id="pf-subcategory"></select></div>
+              <div class="field"><label for="pf-client">Client</label>
+                <select id="pf-client"></select></div>
+              <div class="field"><label for="pf-campaign">Campaign name</label>
+                <input id="pf-campaign" type="text"></div>
+              <div class="field"><label for="pf-year">Year</label>
+                <input id="pf-year" type="number" min="1990" max="2100"></div>
+              <div class="field"><label for="pf-status">Status</label>
+                <select id="pf-status">
+                  <option value="draft">Draft</option>
+                  <option value="published">Published</option>
+                </select></div>
+            </div>
+            <div class="field"><label for="pf-description">Description</label>
+              <textarea id="pf-description" rows="4"></textarea></div>
+            <div class="field"><label class="checkbox"><input type="checkbox" id="pf-featured"> Feature this project</label></div>
+            <div class="form-error" id="pf-error" hidden></div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="pf-save">Save project</button>
+              <button class="btn" type="button" id="pf-cancel">Close</button>
+            </div>
+          </form>
+
+          <div class="hidden" id="gallery-panel" style="margin-top:24px">
+            <h2>Gallery</h2>
+            <div class="dropzone" id="dropzone">
+              <strong>Drag &amp; drop images or video here</strong><br>
+              <span class="muted">or click to choose files · JPG, PNG, WebP, GIF, MP4</span>
+              <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4" multiple hidden>
+            </div>
+            <div class="progress hidden" id="upload-progress"><div></div></div>
+            <div class="gallery-grid" id="gallery"></div>
+          </div>
+        </section>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Cover</th><th>Title</th><th>Category</th><th>Client</th><th>Year</th><th>Status</th><th>Featured</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="projects">
+              <tr><td colspan="8" class="muted">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/admin/assets/admin.js"></script>
+  <script>
+    (function () {
+      var api = AdminApp.api;
+      var apiUpload = AdminApp.apiUpload;
+      var escapeHtml = AdminApp.escapeHtml;
+
+      var projects = [];
+      var categories = [];
+      var tree = [];
+      var clients = [];
+      var allMedia = [];
+      var currentMedia = [];
+      var editingId = null;
+
+      var categoryMap = new Map();
+      var clientMap = new Map();
+
+      var editorPanel = document.getElementById('editor-panel');
+      var galleryPanel = document.getElementById('gallery-panel');
+      var form = document.getElementById('project-form');
+      var topSelect = document.getElementById('pf-category');
+      var subSelect = document.getElementById('pf-subcategory');
+      var clientSelect = document.getElementById('pf-client');
+      var gallery = document.getElementById('gallery');
+      var tbody = document.getElementById('projects');
+
+      function sortNodes(list) {
+        list.sort(function (a, b) { return (a.sort_order - b.sort_order) || (a.id - b.id); });
+        list.forEach(function (node) { sortNodes(node.children || []); });
+        return list;
+      }
+
+      function buildTree(items) {
+        var map = new Map();
+        items.forEach(function (item) {
+          map.set(Number(item.id), Object.assign({}, item, { children: [] }));
+        });
+        var roots = [];
+        map.forEach(function (node) {
+          var pid = node.parent_id == null ? null : Number(node.parent_id);
+          if (pid != null && map.has(pid)) map.get(pid).children.push(node);
+          else roots.push(node);
+        });
+        return sortNodes(roots);
+      }
+
+      function flatten(nodes, depth, out) {
+        out = out || [];
+        nodes.forEach(function (node) {
+          out.push({ category: node, depth: depth });
+          flatten(node.children || [], depth + 1, out);
+        });
+        return out;
+      }
+
+      function findRoot(id) {
+        var map = categoryMap;
+        var node = map.get(Number(id));
+        if (!node) return null;
+        while (node.parent_id != null && map.get(Number(node.parent_id))) {
+          node = map.get(Number(node.parent_id));
+        }
+        return node;
+      }
+
+      function categoryName(id) {
+        var category = categoryMap.get(Number(id));
+        return category ? category.name : '—';
+      }
+      function clientName(id) {
+        var client = clientMap.get(Number(id));
+        return client ? client.name : '—';
+      }
+
+      function fillCategoryOptions() {
+        topSelect.innerHTML = '<option value="">— Choose category —</option>' + tree.map(function (node) {
+          return '<option value="' + node.id + '">' + escapeHtml(node.name) + '</option>';
+        }).join('');
+        subSelect.innerHTML = '';
+      }
+
+      function fillSubcategories(rootId, selectedId) {
+        subSelect.innerHTML = '';
+        var root = categoryMap.get(Number(rootId));
+        if (!root) return;
+        var items = flatten([root], 0);
+        items.forEach(function (entry) {
+          var option = document.createElement('option');
+          option.value = entry.category.id;
+          option.textContent = new Array(entry.depth + 1).join('— ') + entry.category.name;
+          subSelect.appendChild(option);
+        });
+        if (selectedId != null) subSelect.value = String(selectedId);
+      }
+
+      function fillClientOptions() {
+        clientSelect.innerHTML = '<option value="">— No client —</option>' + clients.map(function (client) {
+          return '<option value="' + client.id + '">' + escapeHtml(client.name) + '</option>';
+        }).join('');
+      }
+
+      function coverFor(project) {
+        var items = allMedia.filter(function (item) { return Number(item.project_id) === Number(project.id); });
+        var cover = items.find(function (item) { return Number(item.id) === Number(project.cover_media_id); }) || items[0];
+        return cover || null;
+      }
+
+      async function loadAll() {
+        try {
+          var results = await Promise.all([
+            api('/api/admin/projects'),
+            api('/api/admin/categories'),
+            api('/api/admin/clients'),
+            api('/api/admin/media')
+          ]);
+          projects = results[0].projects;
+          categories = results[1].categories;
+          tree = results[1].tree.length ? results[1].tree : buildTree(categories);
+          clients = results[2].clients;
+          allMedia = results[3].media;
+
+          categoryMap = new Map(categories.map(function (c) { return [Number(c.id), c]; }));
+          clientMap = new Map(clients.map(function (c) { return [Number(c.id), c]; }));
+
+          fillCategoryOptions();
+          fillClientOptions();
+          renderList();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      function renderList() {
+        document.getElementById('list-count').textContent = projects.length + ' project(s)';
+        tbody.innerHTML = projects.map(function (project) {
+          var cover = coverFor(project);
+          var thumb = cover
+            ? (cover.type === 'video'
+                ? '<video class="thumb" src="' + escapeHtml(cover.file_path) + '" muted></video>'
+                : '<img class="thumb" src="' + escapeHtml(cover.thumb_path || cover.file_path) + '" alt="">')
+            : '<span class="thumb"></span>';
+          var status = project.status === 'published'
+            ? '<span class="badge published">Published</span>'
+            : '<span class="badge draft">Draft</span>';
+          return '<tr>' +
+            '<td>' + thumb + '</td>' +
+            '<td>' + escapeHtml(project.title) + '</td>' +
+            '<td>' + escapeHtml(categoryName(project.category_id)) + '</td>' +
+            '<td>' + escapeHtml(clientName(project.client_id)) + '</td>' +
+            '<td>' + (project.year || '—') + '</td>' +
+            '<td>' + status + '</td>' +
+            '<td>' + (project.is_featured ? '★' : '—') + '</td>' +
+            '<td class="actions">' +
+              '<button class="btn btn-sm" data-action="edit" data-id="' + project.id + '">Edit</button>' +
+              '<button class="btn btn-sm" data-action="publish" data-id="' + project.id + '">' + (project.status === 'published' ? 'Unpublish' : 'Publish') + '</button>' +
+              '<button class="btn btn-sm" data-action="feature" data-id="' + project.id + '">' + (project.is_featured ? 'Unfeature' : 'Feature') + '</button>' +
+              '<button class="btn btn-sm" data-action="preview" data-id="' + project.id + '">Preview</button>' +
+              '<button class="btn btn-sm" data-action="up" data-id="' + project.id + '">↑</button>' +
+              '<button class="btn btn-sm" data-action="down" data-id="' + project.id + '">↓</button>' +
+              '<button class="btn btn-sm btn-danger" data-action="delete" data-id="' + project.id + '">Delete</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('') || '<tr><td colspan="8" class="muted">No projects yet. Create your first project.</td></tr>';
+      }
+
+      function resetForm() {
+        form.reset();
+        editingId = null;
+        currentMedia = [];
+        document.getElementById('pf-status').value = 'draft';
+        fillCategoryOptions();
+        fillClientOptions();
+        document.getElementById('editor-heading').textContent = 'New Project';
+        document.getElementById('pf-error').hidden = true;
+        galleryPanel.classList.add('hidden');
+        gallery.innerHTML = '';
+      }
+
+      function openEditor(project, mediaItems) {
+        resetForm();
+        editorPanel.classList.remove('hidden');
+        editorPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        if (!project) return;
+
+        editingId = Number(project.id);
+        document.getElementById('editor-heading').textContent = 'Edit Project';
+        document.getElementById('pf-title').value = project.title || '';
+        document.getElementById('pf-slug').value = project.slug || '';
+        document.getElementById('pf-campaign').value = project.campaign_name || '';
+        document.getElementById('pf-year').value = project.year || '';
+        document.getElementById('pf-description').value = project.description || '';
+        document.getElementById('pf-status').value = project.status || 'draft';
+        document.getElementById('pf-featured').checked = Boolean(project.is_featured);
+        clientSelect.value = project.client_id != null ? String(project.client_id) : '';
+
+        var root = findRoot(project.category_id);
+        if (root) {
+          topSelect.value = String(root.id);
+          fillSubcategories(root.id, project.category_id);
+        }
+
+        galleryPanel.classList.remove('hidden');
+        currentMedia = mediaItems || [];
+        renderGallery();
+      }
+
+      async function openProject(id) {
+        try {
+          var data = await api('/api/admin/projects/' + id);
+          openEditor(data.project, data.media);
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      function renderGallery() {
+        gallery.innerHTML = currentMedia.map(function (item) {
+          var isProjectCover = editingId && currentMedia.length && (function () {
+            var project = projects.find(function (p) { return Number(p.id) === Number(editingId); });
+            return project && Number(project.cover_media_id) === Number(item.id);
+          })();
+          var preview = item.type === 'video'
+            ? '<video src="' + escapeHtml(item.file_path) + '" muted preload="metadata"></video>'
+            : '<img src="' + escapeHtml(item.thumb_path || item.file_path) + '" alt="">';
+          return '<article class="media-card' + (isProjectCover ? ' cover' : '') + '" draggable="true" data-media-id="' + item.id + '">' +
+            preview +
+            '<div class="media-body">' +
+              '<span class="drag-handle">⠿ drag to reorder</span>' +
+              '<input data-field="alt_text" value="' + escapeHtml(item.alt_text || '') + '" placeholder="Alt text">' +
+              '<input data-field="caption" value="' + escapeHtml(item.caption || '') + '" placeholder="Caption">' +
+              '<div class="media-actions">' +
+                '<button class="btn btn-sm" data-act="cover">' + (isProjectCover ? 'Cover image' : 'Set cover') + '</button>' +
+                '<button class="btn btn-sm" data-act="replace">Replace</button>' +
+                '<button class="btn btn-sm btn-danger" data-act="delete">Delete</button>' +
+              '</div>' +
+            '</div>' +
+          '</article>';
+        }).join('') || '<p class="muted">No gallery items yet. Upload files above.</p>';
+      }
+
+      async function reloadMedia() {
+        if (!editingId) return;
+        var data = await api('/api/admin/projects/' + editingId);
+        currentMedia = data.media;
+        projects = projects.map(function (p) {
+          return Number(p.id) === Number(data.project.id) ? data.project : p;
+        });
+        renderGallery();
+        renderList();
+      }
+
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var errorBox = document.getElementById('pf-error');
+        var submit = document.getElementById('pf-save');
+        errorBox.hidden = true;
+        submit.disabled = true;
+
+        var payload = {
+          title: document.getElementById('pf-title').value,
+          slug: document.getElementById('pf-slug').value,
+          category_id: subSelect.value || topSelect.value || null,
+          client_id: clientSelect.value || null,
+          campaign_name: document.getElementById('pf-campaign').value,
+          year: document.getElementById('pf-year').value || null,
+          description: document.getElementById('pf-description').value,
+          status: document.getElementById('pf-status').value,
+          is_featured: document.getElementById('pf-featured').checked
+        };
+
+        try {
+          var saved;
+          if (editingId) {
+            saved = await api('/api/admin/projects/' + editingId, { method: 'PUT', body: payload });
+            AdminApp.toast('Project saved.', 'ok');
+          } else {
+            saved = await api('/api/admin/projects', { method: 'POST', body: payload });
+            AdminApp.toast('Project created. Add gallery images below.', 'ok');
+            editingId = Number(saved.project.id);
+            document.getElementById('editor-heading').textContent = 'Edit Project';
+            galleryPanel.classList.remove('hidden');
+          }
+          await loadAll();
+          var savedProject = saved && saved.project;
+          if (savedProject) {
+            clientSelect.value = savedProject.client_id != null ? String(savedProject.client_id) : '';
+            var savedRoot = findRoot(savedProject.category_id);
+            if (savedRoot) {
+              topSelect.value = String(savedRoot.id);
+              fillSubcategories(savedRoot.id, savedProject.category_id);
+            }
+          }
+          await reloadMedia();
+        } catch (err) {
+          errorBox.textContent = err.message;
+          errorBox.hidden = false;
+        } finally {
+          submit.disabled = false;
+        }
+      });
+
+      document.getElementById('pf-cancel').addEventListener('click', function () {
+        editorPanel.classList.add('hidden');
+        resetForm();
+      });
+
+      document.getElementById('new-project').addEventListener('click', function () {
+        openEditor(null, []);
+      });
+
+      topSelect.addEventListener('change', function () {
+        if (topSelect.value) fillSubcategories(topSelect.value);
+        else subSelect.innerHTML = '';
+      });
+
+      // Uploads
+      var dropzone = document.getElementById('dropzone');
+      var fileInput = document.getElementById('file-input');
+      var progressWrap = document.getElementById('upload-progress');
+      var progressBar = progressWrap.querySelector('div');
+
+      dropzone.addEventListener('click', function () { fileInput.click(); });
+      dropzone.addEventListener('dragover', function (event) {
+        event.preventDefault();
+        dropzone.classList.add('drag');
+      });
+      dropzone.addEventListener('dragleave', function () { dropzone.classList.remove('drag'); });
+      dropzone.addEventListener('drop', function (event) {
+        event.preventDefault();
+        dropzone.classList.remove('drag');
+        if (event.dataTransfer.files.length) uploadFiles(event.dataTransfer.files);
+      });
+      fileInput.addEventListener('change', function () {
+        if (fileInput.files.length) uploadFiles(fileInput.files);
+        fileInput.value = '';
+      });
+
+      async function uploadFiles(fileList) {
+        if (!editingId) {
+          AdminApp.toast('Save the project before uploading images.', 'error');
+          return;
+        }
+        var formData = new FormData();
+        Array.prototype.forEach.call(fileList, function (file) { formData.append('files', file); });
+
+        progressWrap.classList.remove('hidden');
+        progressBar.style.width = '0%';
+
+        try {
+          await apiUpload('/api/admin/projects/' + editingId + '/media', formData, function (percent) {
+            progressBar.style.width = percent + '%';
+          });
+          progressBar.style.width = '100%';
+          AdminApp.toast('Upload complete.', 'ok');
+          await loadAll();
+          var savedProject = saved && saved.project;
+          if (savedProject) {
+            clientSelect.value = savedProject.client_id != null ? String(savedProject.client_id) : '';
+            var savedRoot = findRoot(savedProject.category_id);
+            if (savedRoot) {
+              topSelect.value = String(savedRoot.id);
+              fillSubcategories(savedRoot.id, savedProject.category_id);
+            }
+          }
+          await reloadMedia();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        } finally {
+          setTimeout(function () {
+            progressWrap.classList.add('hidden');
+            progressBar.style.width = '0%';
+          }, 700);
+        }
+      }
+
+      // Gallery interactions
+      gallery.addEventListener('change', async function (event) {
+        var input = event.target.closest('input[data-field]');
+        if (!input) return;
+        var card = input.closest('.media-card');
+        var id = Number(card.getAttribute('data-media-id'));
+        var alt = card.querySelector('input[data-field="alt_text"]').value;
+        var caption = card.querySelector('input[data-field="caption"]').value;
+        try {
+          await api('/api/admin/media/' + id, { method: 'PUT', body: { alt_text: alt, caption: caption } });
+          var local = currentMedia.find(function (item) { return Number(item.id) === id; });
+          if (local) {
+            local.alt_text = alt;
+            local.caption = caption;
+          }
+          AdminApp.toast('Saved.', 'ok');
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      });
+
+      gallery.addEventListener('click', async function (event) {
+        var button = event.target.closest('button[data-act]');
+        if (!button) return;
+        var card = button.closest('.media-card');
+        var id = Number(card.getAttribute('data-media-id'));
+        var action = button.getAttribute('data-act');
+
+        if (action === 'cover') {
+          try {
+            await api('/api/admin/projects/' + editingId + '/cover', { method: 'PATCH', body: { media_id: id } });
+            await reloadMedia();
+            AdminApp.toast('Cover image updated.', 'ok');
+          } catch (err) { AdminApp.toast(err.message, 'error'); }
+        } else if (action === 'delete') {
+          if (!window.confirm('Delete this image? This cannot be undone.')) return;
+          try {
+            await api('/api/admin/media/' + id, { method: 'DELETE' });
+            await loadAll();
+            await reloadMedia();
+            AdminApp.toast('Image deleted.', 'ok');
+          } catch (err) { AdminApp.toast(err.message, 'error'); }
+        } else if (action === 'replace') {
+          var input = document.createElement('input');
+          input.type = 'file';
+          input.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4';
+          input.addEventListener('change', async function () {
+            if (!input.files.length) return;
+            var formData = new FormData();
+            formData.append('file', input.files[0]);
+            try {
+              await apiUpload('/api/admin/projects/' + editingId + '/media/' + id + '/replace', formData);
+              await loadAll();
+              await reloadMedia();
+              AdminApp.toast('Image replaced.', 'ok');
+            } catch (err) { AdminApp.toast(err.message, 'error'); }
+          });
+          input.click();
+        }
+      });
+
+      // Drag and drop reordering
+      var dragMediaId = null;
+      gallery.addEventListener('dragstart', function (event) {
+        var card = event.target.closest('.media-card');
+        if (!card) return;
+        dragMediaId = Number(card.getAttribute('data-media-id'));
+        event.dataTransfer.effectAllowed = 'move';
+      });
+      gallery.addEventListener('dragover', function (event) {
+        if (dragMediaId == null) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+      });
+      gallery.addEventListener('dragend', function () {
+        dragMediaId = null;
+      });
+      gallery.addEventListener('drop', async function (event) {
+        if (dragMediaId == null) return;
+        event.preventDefault();
+        var card = event.target.closest('.media-card');
+        if (!card) {
+          dragMediaId = null;
+          return;
+        }
+        var targetId = Number(card.getAttribute('data-media-id'));
+        if (targetId === dragMediaId) {
+          dragMediaId = null;
+          return;
+        }
+
+        var order = currentMedia.map(function (item) { return Number(item.id); });
+        var from = order.indexOf(dragMediaId);
+        var to = order.indexOf(targetId);
+        if (from === -1 || to === -1) {
+          dragMediaId = null;
+          return;
+        }
+        order.splice(from, 1);
+        order.splice(to, 0, dragMediaId);
+
+        try {
+          var data = await api('/api/admin/projects/' + editingId + '/media/reorder', {
+            method: 'PUT',
+            body: { order: order }
+          });
+          currentMedia = data.media;
+          renderGallery();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        } finally {
+          dragMediaId = null;
+        }
+      });
+
+      // List actions
+      tbody.addEventListener('click', async function (event) {
+        var button = event.target.closest('button[data-action]');
+        if (!button) return;
+        var id = Number(button.getAttribute('data-id'));
+        var action = button.getAttribute('data-action');
+        var project = projects.find(function (item) { return Number(item.id) === id; });
+
+        try {
+          if (action === 'edit') await openProject(id);
+          else if (action === 'publish') {
+            await api('/api/admin/projects/' + id + '/status', {
+              method: 'PATCH',
+              body: { status: project.status === 'published' ? 'draft' : 'published' }
+            });
+            await loadAll();
+            AdminApp.toast('Status updated.', 'ok');
+          } else if (action === 'feature') {
+            await api('/api/admin/projects/' + id + '/feature', {
+              method: 'PATCH',
+              body: { is_featured: !project.is_featured }
+            });
+            await loadAll();
+            AdminApp.toast('Featured state updated.', 'ok');
+          } else if (action === 'preview') {
+            await showPreview(id);
+          } else if (action === 'up' || action === 'down') {
+            var index = projects.findIndex(function (item) { return Number(item.id) === id; });
+            var swapWith = action === 'up' ? index - 1 : index + 1;
+            if (swapWith < 0 || swapWith >= projects.length) return;
+            var temp = projects[index];
+            projects[index] = projects[swapWith];
+            projects[swapWith] = temp;
+            await api('/api/admin/projects/reorder', {
+              method: 'POST',
+              body: { order: projects.map(function (item) { return item.id; }) }
+            });
+            await loadAll();
+          } else if (action === 'delete') {
+            if (!window.confirm('Delete "' + project.title + '" and all of its media? This cannot be undone.')) return;
+            await api('/api/admin/projects/' + id, { method: 'DELETE' });
+            if (Number(editingId) === id) {
+              editorPanel.classList.add('hidden');
+              resetForm();
+            }
+            await loadAll();
+            AdminApp.toast('Project deleted.', 'ok');
+          }
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      });
+
+      async function showPreview(id) {
+        var data = await api('/api/admin/projects/' + id);
+        var project = data.project;
+        var mediaHtml = data.media.map(function (item) {
+          return item.type === 'video'
+            ? '<video src="' + escapeHtml(item.file_path) + '" controls style="width:100%;margin-bottom:8px"></video>'
+            : '<img src="' + escapeHtml(item.file_path) + '" alt="' + escapeHtml(item.alt_text || '') + '" style="width:100%;margin-bottom:8px">';
+        }).join('');
+        var meta = [categoryName(project.category_id), clientName(project.client_id), project.year, project.status]
+          .filter(Boolean).join(' · ');
+        AdminApp.openModal('Preview: ' + project.title,
+          '<p class="muted">' + escapeHtml(meta) + '</p>' +
+          '<p>' + escapeHtml(project.description || '') + '</p>' +
+          '<div>' + (mediaHtml || '<p class="muted">No media yet.</p>') + '</div>');
+      }
+
+      AdminApp.ready.then(loadAll).then(function () {
+        var idParam = new URLSearchParams(window.location.search).get('id');
+        if (idParam && Number(idParam)) openProject(Number(idParam));
+      });
+    })();
+  </script>
+</body>
+</html>

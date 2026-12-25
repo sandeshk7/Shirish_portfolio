@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shirish Adhikari — Graphic Designer &amp; Motion Graphics Designer</title>
+  <meta name="description" content="Portfolio of Shirish Adhikari, a Graphic Designer &amp; Motion Graphics Designer based in Kathmandu, Nepal.">
+  <meta property="og:title" content="Shirish Adhikari — Graphic Designer">
+  <meta property="og:description" content="Visual identities, digital campaigns, and compelling brand experiences.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#08090b">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/home.css">
+  <link rel="stylesheet" href="/css/panels.css">
+</head>
+<body data-page="home">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <section class="hero hero--stage" aria-labelledby="hero-headline">
+      <div class="container hero-split">
+        <div class="hero-copy">
+          <p class="hero-role" id="hero-role">Graphic Designer &amp; Motion Graphics Designer</p>
+          <h1 id="hero-headline" data-split>Designing visuals that make brands impossible to ignore.</h1>
+          <div class="hero-side" data-reveal style="--reveal-delay:240ms">
+            <p id="hero-description">Visual identities, digital campaigns, and compelling brand experiences.</p>
+            <div class="hero-actions">
+              <a class="button" href="/projects.html">View my work <span aria-hidden="true">→</span></a>
+              <a class="button ghost" href="#contact">Contact me</a>
+            </div>
+          </div>
+        </div>
+        <!-- data-picks: media ids to show, largest first; falls back to the newest covers -->
+        <div class="hero-work" id="hero-work" data-picks="3,5,7"></div>
+      </div>
+    </section>
+
+    <!-- Overview panels -->
+    <div class="bento" id="chapters">
+      <article class="panel panel--about" aria-labelledby="overview-about">
+        <div class="panel-copy">
+          <p class="panel-no">01</p>
+          <h2 id="overview-about">About <b>me</b></h2>
+          <p class="panel-text">Typography-led and systems-minded, with clear hierarchy, restrained colour and visuals built to work across formats.</p>
+          <a class="panel-link" href="#about">Read more <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="figure" data-figure="loupe" data-label="Line drawing of a magnifier over a page that follows the cursor"></div>
+      </article>
+      <article class="panel panel--experience" id="experience" aria-labelledby="experience-title">
+        <div class="panel-copy">
+          <p class="panel-no">02</p>
+          <h2 id="experience-title">Work <b>experience</b></h2>
+          <div class="timeline" id="timeline"><p class="loading-state">Loading experience…</p></div>
+        </div>
+      </article>
+      <article class="panel panel--cases" aria-labelledby="selected-title">
+        <div class="panel-copy">
+          <p class="panel-no">03</p>
+          <h2 id="selected-title">Selected <b>work</b></h2>
+          <p class="panel-lead">Campaign and social media design.</p>
+          <a class="panel-link" href="/projects.html">See all projects <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="posters" id="posters" hidden>
+          <div class="poster-strip" id="poster-strip" tabindex="0" role="group" aria-label="Recent work, scroll sideways"></div>
+          <div class="poster-nav">
+            <button type="button" data-step="-1" aria-label="Previous piece">‹</button>
+            <span id="poster-count" aria-live="polite"></span>
+            <button type="button" data-step="1" aria-label="Next piece">›</button>
+          </div>
+        </div>
+      </article>
+      <article class="panel panel--tools" id="toolkit" aria-labelledby="tools-title">
+        <div class="panel-copy">
+          <p class="panel-no">04</p>
+          <h2 id="tools-title">Tools <b>I use</b></h2>
+          <p class="panel-lead">For print, digital and motion.</p>
+        </div>
+        <ul class="tools" id="toolkit-list" aria-label="Software"></ul>
+      </article>
+      <article class="panel panel--clients" aria-labelledby="clients-title">
+        <div class="panel-copy">
+          <p class="panel-no">05</p>
+          <h2 id="clients-title">Client <b>list</b></h2>
+          <p class="panel-lead">Brands I have designed for.</p>
+          <a class="panel-link" href="/projects.html">View work <span aria-hidden="true">→</span></a>
+        </div>
+        <ul class="clients" id="clients-list"></ul>
+      </article>
+      <article class="panel panel--contact" aria-labelledby="contact-headline">
+        <div class="panel-copy">
+          <p class="panel-no">06</p>
+          <h2 id="contact-headline">Let's create something meaningful.</h2>
+          <p class="panel-text">Tell me what you need and when you need it.</p>
+          <a class="button" href="/start-project.html">Start a project <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+    </div>
+
+    <!-- About, in full -->
+    <section class="section" id="about" aria-labelledby="about-headline">
+      <div class="container about-grid">
+        <div class="portrait" id="about-portrait" data-reveal>
+          <div class="figure" data-figure="laptop" data-label="Line drawing of a laptop that responds to the cursor"></div>
+        </div>
+        <div class="about-copy" data-reveal style="--reveal-delay:120ms">
+          <h2 id="about-headline">Behind the <b>visuals.</b></h2>
+          <div id="about-text"></div>
+          <ul class="skill-list" id="skill-list" aria-label="Disciplines"></ul>
+          <div class="about-facts" id="about-facts"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects: a preview of /projects.html -->
+    <section class="section" id="projects" aria-labelledby="projects-title" hidden>
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <h2 id="projects-title">My <b>projects</b></h2>
+          <div>
+            <p>A preview of recent work. The projects page shows every project and all of its pieces.</p>
+            <a class="button" href="/projects.html">View all projects <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="featured-grid" id="featured-grid"></div>
+      </div>
+    </section>
+
+    <!-- Work -->
+    <section class="section" id="work" aria-labelledby="work-title">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <h2 id="work-title">Work by <b>category</b></h2>
+          <p>Browse by discipline, client, and campaign, from fintech social campaigns to print, motion, and personal identity systems.</p>
+        </div>
+        <div class="category-grid" id="category-grid" data-reveal>
+          <p class="loading-state">Loading categories…</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--joined" id="case-studies" aria-labelledby="case-title">
+      <div class="container">
+        <h2 class="sub-title" id="case-title">Case studies</h2>
+        <div class="case-row">
+          <div class="timeline" id="case-list" data-reveal></div>
+          <div class="figure" data-figure="drawer" data-label="Line drawing of a filing cabinet whose drawers slide out toward the cursor"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services -->
+    <section class="section" id="services" aria-labelledby="services-title">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <h2 id="services-title">What I can <b>build with you</b></h2>
+          <div>
+            <p>Digital design, brand identity, print, and motion, scoped around what your brand actually needs.</p>
+            <p class="head-link"><a class="text-link" href="/services.html">Browse the full catalogue</a></p>
+          </div>
+        </div>
+        <div class="service-row">
+        <div class="service-groups" id="service-groups" data-reveal>
+          <p class="loading-state">Loading services…</p>
+        </div>
+        <div class="figure" data-figure="keyboard" data-label="Line drawing of a keyboard whose keys sink under the cursor"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section class="section" id="contact" aria-labelledby="contact-title">
+      <div class="container contact-grid">
+        <div class="contact-copy" data-reveal>
+          <h2 id="contact-title">Start a <b>project</b></h2>
+          <p id="contact-sub"></p>
+          <div class="contact-list" id="contact-list"></div>
+        </div>
+        <div class="price-card" data-reveal style="--reveal-delay:120ms">
+          <div data-price-block>
+            <p>Designs starting from</p>
+            <p class="price" data-price>Rs 999</p>
+          </div>
+          <p class="price-note">Tell me what you need and I will reply with a price for your project.</p>
+          <a class="button" href="/start-project.html">Start a project <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <div class="modal" id="service-modal" role="dialog" aria-modal="true" aria-labelledby="service-modal-title" aria-hidden="true">
+    <div class="modal-panel">
+      <button class="modal-close" type="button" data-close-modal>Close</button>
+      <div id="service-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/vendor/gsap-3.15.1.min.js"></script>
+  <script src="/vendor/ScrollTrigger-3.15.1.min.js"></script>
+  <script src="/vendor/lenis-1.3.32.min.js"></script>
+  <script src="/js/site.js"></script>
+  <script src="/js/index.js"></script>
+  <script type="module" src="/js/figures.js"></script>
+  <script src="/js/motion.js"></script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Categories — SHIRISH CMS</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+</head>
+<body data-page="categories.html" data-title="Categories">
+  <div class="admin-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-sm" id="menu-toggle" type="button">Menu</button>
+        <h1 id="page-title">Categories</h1>
+        <span class="spacer"></span>
+      </header>
+      <main class="content">
+        <div class="toolbar">
+          <button class="btn btn-primary" id="new-category" type="button">New Category</button>
+          <span class="spacer"></span>
+          <span class="muted">Nested to any depth · drag-free ordering with the arrows</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Slug</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="tree">
+              <tr><td colspan="4" class="muted">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/admin/assets/admin.js"></script>
+  <script>
+    (function () {
+      var api = AdminApp.api;
+      var escapeHtml = AdminApp.escapeHtml;
+      var categories = [];
+      var treeBody = document.getElementById('tree');
+
+      function parentId(category) {
+        return category.parent_id == null || category.parent_id === '' ? null : Number(category.parent_id);
+      }
+
+      function ordered(categoriesIn) {
+        var byParent = new Map();
+        categoriesIn.forEach(function (category) {
+          var pid = parentId(category);
+          if (!byParent.has(pid)) byParent.set(pid, []);
+          byParent.get(pid).push(category);
+        });
+        byParent.forEach(function (list) {
+          list.sort(function (a, b) {
+            return (a.sort_order - b.sort_order) || (a.id - b.id);
+          });
+        });
+        var out = [];
+        (function walk(pid, depth) {
+          (byParent.get(pid) || []).forEach(function (category) {
+            out.push({ category: category, depth: depth });
+            walk(Number(category.id), depth + 1);
+          });
+        })(null, 0);
+        return out;
+      }
+
+      function descendants(parentIdValue) {
+        var result = [];
+        (function walk(id) {
+          categories.forEach(function (category) {
+            if (Number(category.parent_id) === id) {
+              result.push(Number(category.id));
+              walk(Number(category.id));
+            }
+          });
+        })(parentIdValue);
+        return result;
+      }
+
+      function load() {
+        api('/api/admin/categories')
+          .then(function (data) {
+            categories = data.categories;
+            render();
+          })
+          .catch(function (err) { AdminApp.toast(err.message, 'error'); });
+      }
+
+      function render() {
+        var rows = ordered(categories);
+        treeBody.innerHTML = rows.map(function (row) {
+          var category = row.category;
+          var badge = category.is_published
+            ? '<span class="badge published">Published</span>'
+            : '<span class="badge draft">Hidden</span>';
+          var pad = '<span class="indent" style="width:' + (row.depth * 20) + 'px"></span>';
+          return '<tr>' +
+            '<td>' + pad + escapeHtml(category.name) + '</td>' +
+            '<td class="muted">' + escapeHtml(category.slug) + '</td>' +
+            '<td>' + badge + '</td>' +
+            '<td class="actions">' +
+              '<button class="btn btn-sm" data-action="edit" data-id="' + category.id + '">Edit</button>' +
+              '<button class="btn btn-sm" data-action="add" data-id="' + category.id + '">Add sub</button>' +
+              '<button class="btn btn-sm" data-action="up" data-id="' + category.id + '">↑</button>' +
+              '<button class="btn btn-sm" data-action="down" data-id="' + category.id + '">↓</button>' +
+              '<button class="btn btn-sm btn-danger" data-action="delete" data-id="' + category.id + '">Delete</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('') || '<tr><td colspan="4" class="muted">No categories yet.</td></tr>';
+      }
+
+      function parentOptions(excludeIds, selectedId) {
+        var options = ['<option value="">— Top level —</option>'];
+        ordered(categories).forEach(function (row) {
+          var category = row.category;
+          if (excludeIds.indexOf(Number(category.id)) !== -1) return;
+          var prefix = new Array(row.depth + 1).join('— ');
+          var selected = Number(category.id) === Number(selectedId) ? ' selected' : '';
+          options.push(
+            '<option value="' + category.id + '"' + selected + '>' + prefix + escapeHtml(category.name) + '</option>'
+          );
+        });
+        return options.join('');
+      }
+
+      function openForm(category, presetParentId) {
+        var isEdit = Boolean(category);
+        var current = category || { id: null, name: '', slug: '', parent_id: presetParentId == null ? null : presetParentId, is_published: true };
+        var exclude = isEdit ? [Number(category.id)].concat(descendants(Number(category.id))) : [];
+
+        var html =
+          '<form id="category-form">' +
+            '<div class="field"><label for="cf-name">Name</label>' +
+              '<input id="cf-name" name="name" type="text" required value="' + escapeHtml(current.name) + '"></div>' +
+            '<div class="field"><label for="cf-slug">Slug</label>' +
+              '<input id="cf-slug" name="slug" type="text" value="' + escapeHtml(current.slug) + '">' +
+              '<div class="hint">Leave blank to generate from the name.</div></div>' +
+            '<div class="field"><label for="cf-parent">Parent category</label>' +
+              '<select id="cf-parent" name="parent_id">' + parentOptions(exclude, current.parent_id) + '</select></div>' +
+            '<div class="field"><label class="checkbox"><input type="checkbox" id="cf-published"' +
+              (current.is_published !== false ? ' checked' : '') + '> Published (visible on the site)</label></div>' +
+            '<div class="form-error" id="cf-error" hidden></div>' +
+            '<div class="form-actions">' +
+              '<button class="btn btn-primary" type="submit" id="cf-submit">' + (isEdit ? 'Save changes' : 'Create category') + '</button>' +
+              '<button class="btn" type="button" data-close>Cancel</button>' +
+            '</div>' +
+          '</form>';
+
+        AdminApp.openModal(isEdit ? 'Edit category' : 'New category', html);
+
+        var form = document.getElementById('category-form');
+        var errorBox = document.getElementById('cf-error');
+        var submit = document.getElementById('cf-submit');
+
+        form.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          errorBox.hidden = true;
+          submit.disabled = true;
+
+          var payload = {
+            name: document.getElementById('cf-name').value,
+            slug: document.getElementById('cf-slug').value,
+            parent_id: document.getElementById('cf-parent').value || null,
+            is_published: document.getElementById('cf-published').checked
+          };
+
+          try {
+            if (isEdit) await api('/api/admin/categories/' + category.id, { method: 'PUT', body: payload });
+            else await api('/api/admin/categories', { method: 'POST', body: payload });
+            AdminApp.closeModal();
+            AdminApp.toast(isEdit ? 'Category updated.' : 'Category created.', 'ok');
+            load();
+          } catch (err) {
+            errorBox.textContent = err.message;
+            errorBox.hidden = false;
+            submit.disabled = false;
+          }
+        });
+      }
+
+      async function move(id, direction) {
+        var target = categories.find(function (category) { return Number(category.id) === Number(id); });
+        if (!target) return;
+        var pid = parentId(target);
+        var siblings = categories
+          .filter(function (category) { return parentId(category) === pid; })
+          .sort(function (a, b) { return (a.sort_order - b.sort_order) || (a.id - b.id); });
+        var index = siblings.findIndex(function (category) { return Number(category.id) === Number(id); });
+        var swapWith = direction === 'up' ? index - 1 : index + 1;
+        if (swapWith < 0 || swapWith >= siblings.length) return;
+
+        var temp = siblings[index];
+        siblings[index] = siblings[swapWith];
+        siblings[swapWith] = temp;
+
+        try {
+          await api('/api/admin/categories/reorder', {
+            method: 'POST',
+            body: { order: siblings.map(function (category) { return category.id; }) }
+          });
+          load();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      async function remove(id) {
+        var target = categories.find(function (category) { return Number(category.id) === Number(id); });
+        if (!target) return;
+        if (!window.confirm('Delete "' + target.name + '"? This cannot be undone.')) return;
+        try {
+          await api('/api/admin/categories/' + id, { method: 'DELETE' });
+          AdminApp.toast('Category deleted.', 'ok');
+          load();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      document.getElementById('new-category').addEventListener('click', function () { openForm(null, null); });
+
+      treeBody.addEventListener('click', function (event) {
+        var button = event.target.closest('button[data-action]');
+        if (!button) return;
+        var id = Number(button.getAttribute('data-id'));
+        var action = button.getAttribute('data-action');
+        if (action === 'edit') openForm(categories.find(function (c) { return Number(c.id) === id; }), null);
+        else if (action === 'add') openForm(null, id);
+        else if (action === 'up') move(id, 'up');
+        else if (action === 'down') move(id, 'down');
+        else if (action === 'delete') remove(id);
+      });
+
+      AdminApp.ready.then(load);
+    })();
+  </script>
+</body>
+</html>

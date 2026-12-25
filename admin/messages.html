@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Messages — SHIRISH CMS</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+</head>
+<body data-page="messages.html" data-title="Messages">
+  <div class="admin-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-sm" id="menu-toggle" type="button">Menu</button>
+        <h1 id="page-title">Messages</h1>
+        <span class="spacer"></span>
+      </header>
+      <main class="content">
+        <div class="toolbar">
+          <select id="filter-status">
+            <option value="">All messages</option>
+            <option value="unread">Unread only</option>
+            <option value="read">Read only</option>
+          </select>
+          <span class="spacer"></span>
+          <span class="muted" id="message-count"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Sender</th><th>Project Type</th><th>Budget</th><th>Message</th><th>Received</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="messages">
+              <tr><td colspan="7" class="muted">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/admin/assets/admin.js"></script>
+  <script>
+    (function () {
+      var api = AdminApp.api;
+      var escapeHtml = AdminApp.escapeHtml;
+      var messages = [];
+      var tbody = document.getElementById('messages');
+      var filterStatus = document.getElementById('filter-status');
+
+      function isRead(item) {
+        return Boolean(item.is_read) || item.status === 'read';
+      }
+
+      async function load() {
+        try {
+          messages = (await api('/api/admin/messages')).messages;
+          render();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      function render() {
+        var mode = filterStatus.value;
+        var filtered = messages.filter(function (item) {
+          if (mode === 'unread') return !isRead(item);
+          if (mode === 'read') return isRead(item);
+          return true;
+        });
+        document.getElementById('message-count').textContent = filtered.length + ' message(s)';
+
+        tbody.innerHTML = filtered.map(function (item) {
+          var read = isRead(item);
+          var badge = read
+            ? '<span class="badge">Read</span>'
+            : '<span class="badge published">New</span>';
+          var date = item.created_at ? new Date(item.created_at).toLocaleString() : '—';
+          return '<tr>' +
+            '<td><strong>' + escapeHtml(item.name) + '</strong><br><a class="muted" href="mailto:' + escapeHtml(item.email) + '">' + escapeHtml(item.email) + '</a></td>' +
+            '<td>' + escapeHtml(item.project_type || '—') + '</td>' +
+            '<td>' + escapeHtml(item.budget || '—') + '</td>' +
+            '<td style="max-width:340px;white-space:pre-wrap">' + escapeHtml(item.message || '') + '</td>' +
+            '<td class="muted">' + escapeHtml(date) + '</td>' +
+            '<td>' + badge + '</td>' +
+            '<td class="actions">' +
+              '<button class="btn btn-sm" data-action="toggle" data-id="' + item.id + '">' + (read ? 'Mark unread' : 'Mark read') + '</button>' +
+              '<button class="btn btn-sm btn-danger" data-action="delete" data-id="' + item.id + '">Delete</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('') || '<tr><td colspan="7" class="muted">No contact messages yet.</td></tr>';
+      }
+
+      filterStatus.addEventListener('change', render);
+
+      tbody.addEventListener('click', async function (event) {
+        var button = event.target.closest('button[data-action]');
+        if (!button) return;
+        var id = Number(button.getAttribute('data-id'));
+        var action = button.getAttribute('data-action');
+        var item = messages.find(function (entry) { return Number(entry.id) === id; });
+        if (!item) return;
+
+        try {
+          if (action === 'toggle') {
+            await api('/api/admin/messages/' + id, {
+              method: 'PATCH',
+              body: { is_read: !isRead(item) }
+            });
+            await load();
+            AdminApp.toast('Message updated.', 'ok');
+          } else if (action === 'delete') {
+            if (!window.confirm('Delete message from "' + item.name + '"?')) return;
+            await api('/api/admin/messages/' + id, { method: 'DELETE' });
+            await load();
+            AdminApp.toast('Message deleted.', 'ok');
+          }
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      });
+
+      AdminApp.ready.then(load);
+    })();
+  </script>
+</body>
+</html>

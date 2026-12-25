@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Services — SHIRISH CMS</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+</head>
+<body data-page="services.html" data-title="Services">
+  <div class="admin-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-sm" id="menu-toggle" type="button">Menu</button>
+        <h1 id="page-title">Services</h1>
+        <span class="spacer"></span>
+      </header>
+      <main class="content">
+        <div class="toolbar">
+          <button class="btn btn-primary" id="new-service" type="button">New Service</button>
+          <span class="spacer"></span>
+          <span class="muted" id="service-count"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Thumb</th><th>Group</th><th>Service</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="services">
+              <tr><td colspan="5" class="muted">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/admin/assets/admin.js"></script>
+  <script>
+    (function () {
+      var api = AdminApp.api;
+      var apiUpload = AdminApp.apiUpload;
+      var escapeHtml = AdminApp.escapeHtml;
+      var services = [];
+      var tbody = document.getElementById('services');
+
+      async function load() {
+        try {
+          services = (await api('/api/admin/services')).services;
+          render();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      function groups() {
+        return Array.from(new Set(services.map(function (service) { return service.group; }).filter(Boolean)));
+      }
+
+      function render() {
+        document.getElementById('service-count').textContent = services.length + ' service(s)';
+        tbody.innerHTML = services.map(function (service) {
+          var thumb = service.thumbnail
+            ? '<img class="thumb" src="' + escapeHtml(service.thumbnail) + '" alt="">'
+            : '<span class="thumb"></span>';
+          var status = service.is_published
+            ? '<span class="badge published">Published</span>'
+            : '<span class="badge draft">Hidden</span>';
+          return '<tr>' +
+            '<td>' + thumb + '</td>' +
+            '<td>' + escapeHtml(service.group || '—') + '</td>' +
+            '<td>' + escapeHtml(service.title) + '</td>' +
+            '<td>' + status + '</td>' +
+            '<td class="actions">' +
+              '<button class="btn btn-sm" data-action="edit" data-id="' + service.id + '">Edit</button>' +
+              '<button class="btn btn-sm" data-action="thumb" data-id="' + service.id + '">Thumbnail</button>' +
+              '<button class="btn btn-sm" data-action="publish" data-id="' + service.id + '">' + (service.is_published ? 'Hide' : 'Publish') + '</button>' +
+              '<button class="btn btn-sm" data-action="up" data-id="' + service.id + '">↑</button>' +
+              '<button class="btn btn-sm" data-action="down" data-id="' + service.id + '">↓</button>' +
+              '<button class="btn btn-sm btn-danger" data-action="delete" data-id="' + service.id + '">Delete</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('') || '<tr><td colspan="5" class="muted">No services yet.</td></tr>';
+      }
+
+      function openForm(service) {
+        var isEdit = Boolean(service);
+        var current = service || { group: '', title: '', slug: '', description: '', deliverables: [], use_cases: [], is_published: true };
+        var datalist = groups().map(function (group) { return '<option value="' + escapeHtml(group) + '">'; }).join('');
+
+        var html =
+          '<form id="service-form">' +
+            '<div class="grid-2">' +
+              '<div class="field"><label for="sf-group">Group</label>' +
+                '<input id="sf-group" list="group-list" type="text" value="' + escapeHtml(current.group) + '">' +
+                '<datalist id="group-list">' + datalist + '</datalist></div>' +
+              '<div class="field"><label for="sf-title">Title</label>' +
+                '<input id="sf-title" type="text" required value="' + escapeHtml(current.title) + '"></div>' +
+            '</div>' +
+            '<div class="field"><label for="sf-slug">Slug</label>' +
+              '<input id="sf-slug" type="text" value="' + escapeHtml(current.slug) + '"></div>' +
+            '<div class="field"><label for="sf-description">Short description</label>' +
+              '<textarea id="sf-description" rows="3">' + escapeHtml(current.description) + '</textarea></div>' +
+            '<div class="field"><label for="sf-deliverables">Deliverables (one per line)</label>' +
+              '<textarea id="sf-deliverables" rows="3">' + escapeHtml((current.deliverables || []).join('\n')) + '</textarea></div>' +
+            '<div class="field"><label for="sf-usecases">Typical use cases (one per line)</label>' +
+              '<textarea id="sf-usecases" rows="3">' + escapeHtml((current.use_cases || []).join('\n')) + '</textarea></div>' +
+            '<div class="field"><label class="checkbox"><input type="checkbox" id="sf-published"' +
+              (current.is_published !== false ? ' checked' : '') + '> Published</label></div>' +
+            '<div class="form-error" id="sf-error" hidden></div>' +
+            '<div class="form-actions">' +
+              '<button class="btn btn-primary" type="submit" id="sf-submit">' + (isEdit ? 'Save changes' : 'Create service') + '</button>' +
+              '<button class="btn" type="button" data-close>Cancel</button>' +
+            '</div>' +
+          '</form>';
+
+        AdminApp.openModal(isEdit ? 'Edit service' : 'New service', html);
+        var form = document.getElementById('service-form');
+        var errorBox = document.getElementById('sf-error');
+        var submit = document.getElementById('sf-submit');
+
+        form.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          errorBox.hidden = true;
+          submit.disabled = true;
+          var payload = {
+            group: document.getElementById('sf-group').value,
+            title: document.getElementById('sf-title').value,
+            slug: document.getElementById('sf-slug').value,
+            description: document.getElementById('sf-description').value,
+            deliverables: document.getElementById('sf-deliverables').value,
+            use_cases: document.getElementById('sf-usecases').value,
+            is_published: document.getElementById('sf-published').checked
+          };
+          try {
+            if (isEdit) await api('/api/admin/services/' + service.id, { method: 'PUT', body: payload });
+            else await api('/api/admin/services', { method: 'POST', body: payload });
+            AdminApp.closeModal();
+            AdminApp.toast(isEdit ? 'Service updated.' : 'Service created.', 'ok');
+            load();
+          } catch (err) {
+            errorBox.textContent = err.message;
+            errorBox.hidden = false;
+            submit.disabled = false;
+          }
+        });
+      }
+
+      async function move(id, direction) {
+        var index = services.findIndex(function (service) { return Number(service.id) === id; });
+        var swapWith = direction === 'up' ? index - 1 : index + 1;
+        if (index < 0 || swapWith < 0 || swapWith >= services.length) return;
+        var temp = services[index];
+        services[index] = services[swapWith];
+        services[swapWith] = temp;
+        try {
+          await api('/api/admin/services/reorder', {
+            method: 'POST',
+            body: { order: services.map(function (service) { return service.id; }) }
+          });
+          load();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      document.getElementById('new-service').addEventListener('click', function () { openForm(null); });
+
+      tbody.addEventListener('click', async function (event) {
+        var button = event.target.closest('button[data-action]');
+        if (!button) return;
+        var id = Number(button.getAttribute('data-id'));
+        var action = button.getAttribute('data-action');
+        var service = services.find(function (item) { return Number(item.id) === id; });
+
+        try {
+          if (action === 'edit') openForm(service);
+          else if (action === 'publish') {
+            await api('/api/admin/services/' + id, { method: 'PUT', body: { is_published: !service.is_published } });
+            load();
+          } else if (action === 'up' || action === 'down') move(id, action);
+          else if (action === 'thumb') {
+            var input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/jpeg,image/png,image/webp,image/gif';
+            input.addEventListener('change', async function () {
+              if (!input.files.length) return;
+              var formData = new FormData();
+              formData.append('file', input.files[0]);
+              try {
+                await apiUpload('/api/admin/services/' + id + '/thumbnail', formData);
+                AdminApp.toast('Thumbnail updated.', 'ok');
+                load();
+              } catch (err) { AdminApp.toast(err.message, 'error'); }
+            });
+            input.click();
+          } else if (action === 'delete') {
+            if (!window.confirm('Delete "' + service.title + '"?')) return;
+            await api('/api/admin/services/' + id, { method: 'DELETE' });
+            AdminApp.toast('Service deleted.', 'ok');
+            load();
+          }
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      });
+
+      AdminApp.ready.then(load);
+    })();
+  </script>
+</body>
+</html>

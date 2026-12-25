@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Media Library — SHIRISH CMS</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+</head>
+<body data-page="media.html" data-title="Media Library">
+  <div class="admin-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-sm" id="menu-toggle" type="button">Menu</button>
+        <h1 id="page-title">Media Library</h1>
+        <span class="spacer"></span>
+      </header>
+      <main class="content">
+        <div class="toolbar">
+          <select id="filter-project"><option value="">All projects</option></select>
+          <select id="filter-type">
+            <option value="">All types</option>
+            <option value="image">Images</option>
+            <option value="video">Video</option>
+          </select>
+          <span class="spacer"></span>
+          <span class="muted" id="media-count"></span>
+        </div>
+        <p class="muted">Upload media from the Projects page. Here you can update alt text, replace files, or delete.</p>
+        <div class="gallery-grid" id="media-grid">
+          <p class="muted">Loading…</p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/admin/assets/admin.js"></script>
+  <script>
+    (function () {
+      var api = AdminApp.api;
+      var apiUpload = AdminApp.apiUpload;
+      var escapeHtml = AdminApp.escapeHtml;
+      var media = [];
+      var grid = document.getElementById('media-grid');
+      var filterProject = document.getElementById('filter-project');
+      var filterType = document.getElementById('filter-type');
+
+      async function load() {
+        try {
+          media = (await api('/api/admin/media')).media;
+          buildProjectFilter();
+          render();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      function buildProjectFilter() {
+        var seen = new Map();
+        media.forEach(function (item) {
+          if (item.project_id != null) seen.set(Number(item.project_id), item.project_title || 'Project #' + item.project_id);
+        });
+        var current = filterProject.value;
+        filterProject.innerHTML = '<option value="">All projects</option>' + Array.from(seen.entries()).map(function (entry) {
+          return '<option value="' + entry[0] + '">' + escapeHtml(entry[1]) + '</option>';
+        }).join('');
+        if (current) filterProject.value = current;
+      }
+
+      function filtered() {
+        return media.filter(function (item) {
+          if (filterProject.value && String(item.project_id) !== filterProject.value) return false;
+          if (filterType.value && item.type !== filterType.value) return false;
+          return true;
+        });
+      }
+
+      function render() {
+        var items = filtered();
+        document.getElementById('media-count').textContent = items.length + ' item(s)';
+        grid.innerHTML = items.map(function (item) {
+          var preview = item.type === 'video'
+            ? '<video src="' + escapeHtml(item.file_path) + '" muted preload="metadata"></video>'
+            : '<img src="' + escapeHtml(item.thumb_path || item.file_path) + '" alt="' + escapeHtml(item.alt_text || '') + '" loading="lazy">';
+          return '<article class="media-card" data-media-id="' + item.id + '">' +
+            preview +
+            '<div class="media-body">' +
+              '<span class="muted" style="font-size:12px">' + escapeHtml(item.project_title || 'Unassigned') + ' · ' + item.type + '</span>' +
+              '<input data-field="alt_text" value="' + escapeHtml(item.alt_text || '') + '" placeholder="Alt text">' +
+              '<input data-field="caption" value="' + escapeHtml(item.caption || '') + '" placeholder="Caption">' +
+              '<div class="media-actions">' +
+                '<button class="btn btn-sm" data-act="save">Save</button>' +
+                '<button class="btn btn-sm" data-act="replace">Replace</button>' +
+                '<a class="btn btn-sm" href="' + escapeHtml(item.file_path) + '" target="_blank" rel="noopener">Open</a>' +
+                '<button class="btn btn-sm btn-danger" data-act="delete">Delete</button>' +
+              '</div>' +
+            '</div>' +
+          '</article>';
+        }).join('') || '<p class="muted">No media matches these filters.</p>';
+      }
+
+      filterProject.addEventListener('change', render);
+      filterType.addEventListener('change', render);
+
+      grid.addEventListener('click', async function (event) {
+        var button = event.target.closest('button[data-act]');
+        if (!button) return;
+        var card = button.closest('.media-card');
+        var id = Number(card.getAttribute('data-media-id'));
+        var action = button.getAttribute('data-act');
+
+        if (action === 'save') {
+          var alt = card.querySelector('input[data-field="alt_text"]').value;
+          var caption = card.querySelector('input[data-field="caption"]').value;
+          try {
+            await api('/api/admin/media/' + id, { method: 'PUT', body: { alt_text: alt, caption: caption } });
+            AdminApp.toast('Saved.', 'ok');
+          } catch (err) { AdminApp.toast(err.message, 'error'); }
+        } else if (action === 'replace') {
+          var input = document.createElement('input');
+          input.type = 'file';
+          input.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4';
+          input.addEventListener('change', async function () {
+            if (!input.files.length) return;
+            var formData = new FormData();
+            formData.append('file', input.files[0]);
+            try {
+              await apiUpload('/api/admin/media/' + id + '/replace', formData);
+              AdminApp.toast('File replaced.', 'ok');
+              load();
+            } catch (err) { AdminApp.toast(err.message, 'error'); }
+          });
+          input.click();
+        } else if (action === 'delete') {
+          if (!window.confirm('Delete this media file permanently?')) return;
+          try {
+            await api('/api/admin/media/' + id, { method: 'DELETE' });
+            AdminApp.toast('Media deleted.', 'ok');
+            load();
+          } catch (err) { AdminApp.toast(err.message, 'error'); }
+        }
+      });
+
+      AdminApp.ready.then(load);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overview — SHIRISH CMS</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+</head>
+<body data-page="dashboard.html" data-title="Overview">
+  <div class="admin-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-sm" id="menu-toggle" type="button">Menu</button>
+        <h1 id="page-title">Overview</h1>
+        <span class="spacer"></span>
+      </header>
+      <main class="content">
+        <div class="welcome">
+          <div>
+            <h2 id="welcome-title">Good to see you.</h2>
+            <p>Here is what is happening across your portfolio.</p>
+          </div>
+          <div class="actions">
+            <a class="btn" href="/" target="_blank" rel="noopener">View site ↗</a>
+            <a class="btn btn-primary" href="/admin/projects.html">+ New project</a>
+          </div>
+        </div>
+        <div class="stats" id="stats"></div>
+        <div class="panel">
+          <h2>Recently Added Projects</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Title</th><th>Status</th><th>Year</th><th>Added</th></tr>
+              </thead>
+              <tbody id="recent">
+                <tr><td colspan="4" class="muted">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/admin/assets/admin.js"></script>
+  <script>
+    (function () {
+      var api = AdminApp.api;
+      var escapeHtml = AdminApp.escapeHtml;
+
+      function stat(label, value) {
+        return '<div class="stat"><div class="num">' + value + '</div><div class="label">' + label + '</div></div>';
+      }
+
+      function greet() {
+        var hour = new Date().getHours();
+        var part = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+        document.getElementById('welcome-title').textContent = 'Good ' + part + '.';
+      }
+
+      async function load() {
+        greet();
+        try {
+          var data = await api('/api/admin/dashboard');
+          var c = data.counts;
+          document.getElementById('stats').innerHTML =
+            stat('Total Projects', c.projects) +
+            stat('Published', c.published) +
+            stat('Drafts', c.drafts) +
+            stat('Images', c.images) +
+            stat('Categories', c.categories) +
+            stat('Clients', c.clients) +
+            '<a class="stat' + (c.unread_messages ? ' is-accent' : '') + '" href="/admin/messages.html"><div class="num">' +
+            (c.unread_messages || 0) + '</div><div class="label">Unread Messages</div></a>';
+
+          var rows = data.recent.map(function (project) {
+            var status = project.status === 'published'
+              ? '<span class="badge published">Published</span>'
+              : '<span class="badge draft">Draft</span>';
+            return '<tr>' +
+              '<td><a href="/admin/projects.html?id=' + project.id + '">' + escapeHtml(project.title) + '</a></td>' +
+              '<td>' + status + '</td>' +
+              '<td>' + (project.year || '—') + '</td>' +
+              '<td class="muted">' + (project.created_at ? new Date(project.created_at).toLocaleDateString() : '—') + '</td>' +
+              '</tr>';
+          }).join('');
+
+          document.getElementById('recent').innerHTML =
+            rows || '<tr><td colspan="4" class="muted">No projects yet. Add your first project.</td></tr>';
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      AdminApp.ready.then(load);
+    })();
+  </script>
+</body>
+</html>

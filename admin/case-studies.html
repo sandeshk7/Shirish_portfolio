@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Case Studies — SHIRISH CMS</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+</head>
+<body data-page="case-studies.html" data-title="Case Studies">
+  <div class="admin-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-sm" id="menu-toggle" type="button">Menu</button>
+        <h1 id="page-title">Case Studies</h1>
+        <span class="spacer"></span>
+      </header>
+      <main class="content">
+        <div class="toolbar">
+          <button class="btn btn-primary" id="new-case" type="button">New Case Study</button>
+          <span class="spacer"></span>
+          <span class="muted" id="case-count"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Title</th><th>Summary</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="cases">
+              <tr><td colspan="4" class="muted">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/admin/assets/admin.js"></script>
+  <script>
+    (function () {
+      var api = AdminApp.api;
+      var escapeHtml = AdminApp.escapeHtml;
+      var cases = [];
+      var media = [];
+      var tbody = document.getElementById('cases');
+
+      async function load() {
+        try {
+          var results = await Promise.all([
+            api('/api/admin/case-studies'),
+            api('/api/admin/media')
+          ]);
+          cases = results[0].caseStudies;
+          media = results[1].media;
+          document.getElementById('case-count').textContent = cases.length + ' case study(ies)';
+          render();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      function render() {
+        tbody.innerHTML = cases.map(function (item) {
+          var status = item.is_published
+            ? '<span class="badge published">Published</span>'
+            : '<span class="badge draft">Draft</span>';
+          return '<tr>' +
+            '<td>' + escapeHtml(item.title) + '</td>' +
+            '<td class="muted">' + escapeHtml((item.summary || '').slice(0, 80)) + '</td>' +
+            '<td>' + status + '</td>' +
+            '<td class="actions">' +
+              '<button class="btn btn-sm" data-action="edit" data-id="' + item.id + '">Edit</button>' +
+              '<button class="btn btn-sm" data-action="publish" data-id="' + item.id + '">' + (item.is_published ? 'Unpublish' : 'Publish') + '</button>' +
+              '<button class="btn btn-sm btn-danger" data-action="delete" data-id="' + item.id + '">Delete</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('') || '<tr><td colspan="4" class="muted">No case studies yet.</td></tr>';
+      }
+
+      function openForm(item) {
+        var isEdit = Boolean(item);
+        var current = item || { title: '', slug: '', summary: '', content: '', cover_media_id: null, is_published: false };
+
+        var mediaOptions = ['<option value="">— No cover —</option>'].concat(media.map(function (m) {
+          var label = (m.project_title || 'Unassigned') + ' · ' + String(m.file_path).split('/').pop();
+          return '<option value="' + m.id + '"' +
+            (Number(m.id) === Number(current.cover_media_id) ? ' selected' : '') + '>' +
+            escapeHtml(label) + '</option>';
+        })).join('');
+
+        var html =
+          '<form id="case-form">' +
+            '<div class="field"><label for="cf-title">Title</label>' +
+              '<input id="cf-title" type="text" required value="' + escapeHtml(current.title) + '"></div>' +
+            '<div class="field"><label for="cf-slug">Slug</label>' +
+              '<input id="cf-slug" type="text" value="' + escapeHtml(current.slug) + '"></div>' +
+            '<div class="field"><label for="cf-summary">Summary</label>' +
+              '<textarea id="cf-summary" rows="2">' + escapeHtml(current.summary) + '</textarea></div>' +
+            '<div class="field"><label for="cf-content">Content</label>' +
+              '<textarea id="cf-content" rows="8">' + escapeHtml(current.content) + '</textarea></div>' +
+            '<div class="field"><label for="cf-cover">Cover image</label>' +
+              '<select id="cf-cover">' + mediaOptions + '</select></div>' +
+            '<div class="field"><label class="checkbox"><input type="checkbox" id="cf-published"' +
+              (current.is_published ? ' checked' : '') + '> Published</label></div>' +
+            '<div class="form-error" id="cf-error" hidden></div>' +
+            '<div class="form-actions">' +
+              '<button class="btn btn-primary" type="submit" id="cf-submit">' + (isEdit ? 'Save changes' : 'Create case study') + '</button>' +
+              '<button class="btn" type="button" data-close>Cancel</button>' +
+            '</div>' +
+          '</form>';
+
+        AdminApp.openModal(isEdit ? 'Edit case study' : 'New case study', html);
+        var form = document.getElementById('case-form');
+        var errorBox = document.getElementById('cf-error');
+        var submit = document.getElementById('cf-submit');
+
+        form.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          errorBox.hidden = true;
+          submit.disabled = true;
+          var payload = {
+            title: document.getElementById('cf-title').value,
+            slug: document.getElementById('cf-slug').value,
+            summary: document.getElementById('cf-summary').value,
+            content: document.getElementById('cf-content').value,
+            cover_media_id: document.getElementById('cf-cover').value || null,
+            is_published: document.getElementById('cf-published').checked
+          };
+          try {
+            if (isEdit) await api('/api/admin/case-studies/' + item.id, { method: 'PUT', body: payload });
+            else await api('/api/admin/case-studies', { method: 'POST', body: payload });
+            AdminApp.closeModal();
+            AdminApp.toast(isEdit ? 'Case study updated.' : 'Case study created.', 'ok');
+            load();
+          } catch (err) {
+            errorBox.textContent = err.message;
+            errorBox.hidden = false;
+            submit.disabled = false;
+          }
+        });
+      }
+
+      document.getElementById('new-case').addEventListener('click', function () { openForm(null); });
+
+      tbody.addEventListener('click', async function (event) {
+        var button = event.target.closest('button[data-action]');
+        if (!button) return;
+        var id = Number(button.getAttribute('data-id'));
+        var action = button.getAttribute('data-action');
+        var item = cases.find(function (entry) { return Number(entry.id) === id; });
+
+        try {
+          if (action === 'edit') openForm(item);
+          else if (action === 'publish') {
+            await api('/api/admin/case-studies/' + id, { method: 'PUT', body: { is_published: !item.is_published } });
+            AdminApp.toast('Status updated.', 'ok');
+            load();
+          } else if (action === 'delete') {
+            if (!window.confirm('Delete "' + item.title + '"?')) return;
+            await api('/api/admin/case-studies/' + id, { method: 'DELETE' });
+            AdminApp.toast('Case study deleted.', 'ok');
+            load();
+          }
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      });
+
+      AdminApp.ready.then(load);
+    })();
+  </script>
+</body>
+</html>

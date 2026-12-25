@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Site Content — SHIRISH CMS</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+</head>
+<body data-page="content.html" data-title="Site Content">
+  <div class="admin-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-sm" id="menu-toggle" type="button">Menu</button>
+        <h1 id="page-title">Site Content</h1>
+        <span class="spacer"></span>
+      </header>
+      <main class="content">
+        <section class="panel">
+          <h2>Homepage &amp; About</h2>
+          <form id="settings-form">
+            <div class="grid-2">
+              <div class="field"><label for="st-name">Name</label><input id="st-name" type="text"></div>
+              <div class="field"><label for="st-title">Professional title</label><input id="st-title" type="text"></div>
+              <div class="field"><label for="st-location">Location</label><input id="st-location" type="text"></div>
+              <div class="field"><label for="st-brand">Brand / handle</label><input id="st-brand" type="text"></div>
+            </div>
+            <div class="field"><label for="st-hero-headline">Hero headline</label><input id="st-hero-headline" type="text"></div>
+            <div class="field"><label for="st-hero-description">Hero description</label><textarea id="st-hero-description" rows="3"></textarea></div>
+            <div class="field"><label for="st-about-headline">About headline</label><input id="st-about-headline" type="text"></div>
+            <div class="field"><label for="st-about-text">About text</label><textarea id="st-about-text" rows="6"></textarea></div>
+            <div class="grid-2">
+              <div class="field"><label for="st-toolkit">Toolkit (one per line)</label><textarea id="st-toolkit" rows="5"></textarea></div>
+              <div class="field"><label for="st-skills">Core skills (one per line)</label><textarea id="st-skills" rows="5"></textarea></div>
+            </div>
+
+            <h2 style="margin-top:24px">Contact &amp; Availability</h2>
+            <div class="field"><label for="st-contact-headline">Contact headline</label><input id="st-contact-headline" type="text"></div>
+            <div class="field"><label for="st-contact-intro">Contact intro</label><textarea id="st-contact-intro" rows="2"></textarea></div>
+            <div class="grid-2">
+              <div class="field"><label for="st-price">Starting price</label><input id="st-price" type="text" placeholder="Rs 999 (leave empty to hide)"></div>
+              <div class="field"><label for="st-email">Contact email</label><input id="st-email" type="email"></div>
+              <div class="field"><label for="st-instagram">Instagram handle</label><input id="st-instagram" type="text"></div>
+              <div class="field"><label for="st-behance">Behance URL</label><input id="st-behance" type="url"></div>
+              <div class="field"><label for="st-linkedin">LinkedIn URL</label><input id="st-linkedin" type="url"></div>
+              <div class="field"><label for="st-facebook">Facebook page or URL</label><input id="st-facebook" type="text" placeholder="yourpage or https://facebook.com/yourpage"></div>
+              <div class="field"><label for="st-whatsapp">WhatsApp number</label><input id="st-whatsapp" type="tel" placeholder="+977 98XXXXXXXX"></div>
+            </div>
+            <div class="field"><label for="st-availability">Availability text</label><input id="st-availability" type="text"></div>
+            <div class="field"><label class="checkbox"><input type="checkbox" id="st-freelance"> Available for freelance</label></div>
+            <div class="form-error" id="st-error" hidden></div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="st-save">Save content</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel">
+          <h2>Experience</h2>
+          <div id="experience-list"></div>
+          <button class="btn" id="add-experience" type="button">Add experience</button>
+          <div class="form-actions" style="margin-top:16px">
+            <button class="btn btn-primary" id="save-experience" type="button">Save experience</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>About Portrait</h2>
+          <p class="muted" id="portrait-status">No portrait uploaded (showing initials placeholder).</p>
+          <div id="portrait-preview" style="margin-bottom:12px" hidden>
+            <img id="portrait-img" src="" alt="About portrait preview" style="max-width:160px;border-radius:6px;border:1px solid var(--line)">
+          </div>
+          <div class="toolbar">
+            <button class="btn" id="upload-portrait" type="button">Upload portrait (JPG, PNG, WebP)</button>
+            <input type="file" id="portrait-input" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+            <button class="btn btn-danger" id="remove-portrait" type="button" hidden>Remove portrait</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>CV / Résumé</h2>
+          <p class="muted" id="cv-status">No CV uploaded.</p>
+          <div class="toolbar">
+            <button class="btn" id="upload-cv" type="button">Upload CV (PDF)</button>
+            <input type="file" id="cv-input" accept="application/pdf" hidden>
+            <a class="btn" id="cv-link" href="#" target="_blank" rel="noopener" hidden>View current CV</a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/admin/assets/admin.js"></script>
+  <script>
+    (function () {
+      var api = AdminApp.api;
+      var apiUpload = AdminApp.apiUpload;
+      var escapeHtml = AdminApp.escapeHtml;
+      var settings = {};
+      var experience = [];
+      var list = document.getElementById('experience-list');
+
+      function val(key) {
+        var value = settings[key];
+        if (value == null) return '';
+        if (Array.isArray(value)) return value.join('\n');
+        if (typeof value === 'boolean') return value;
+        return String(value);
+      }
+
+      function asLines(key) {
+        return val(key).split('\n').map(function (line) { return line.trim(); }).filter(Boolean);
+      }
+
+      function asBool(key) {
+        return settings[key] === true || settings[key] === 'true' || settings[key] === 1;
+      }
+
+      function fillForm() {
+        document.getElementById('st-name').value = val('name');
+        document.getElementById('st-title').value = val('professional_title');
+        document.getElementById('st-location').value = val('location');
+        document.getElementById('st-brand').value = val('brand');
+        document.getElementById('st-hero-headline').value = val('hero_headline');
+        document.getElementById('st-hero-description').value = val('hero_description');
+        document.getElementById('st-about-headline').value = val('about_headline');
+        document.getElementById('st-about-text').value = val('about_text');
+        document.getElementById('st-toolkit').value = val('toolkit');
+        document.getElementById('st-skills').value = val('core_skills');
+        document.getElementById('st-contact-headline').value = val('contact_headline');
+        document.getElementById('st-contact-intro').value = val('contact_intro');
+        document.getElementById('st-price').value = val('starting_price');
+        document.getElementById('st-email').value = val('contact_email');
+        document.getElementById('st-instagram').value = val('social_instagram');
+        document.getElementById('st-behance').value = val('social_behance');
+        document.getElementById('st-linkedin').value = val('social_linkedin');
+        document.getElementById('st-facebook').value = val('social_facebook');
+        document.getElementById('st-whatsapp').value = val('social_whatsapp');
+        document.getElementById('st-availability').value = val('availability_text');
+        document.getElementById('st-freelance').checked = asBool('available_for_freelance');
+
+        var cvUrl = val('cv_url');
+        var cvLink = document.getElementById('cv-link');
+        var status = document.getElementById('cv-status');
+        if (cvUrl) {
+          cvLink.href = cvUrl;
+          cvLink.hidden = false;
+          status.textContent = 'Current file: ' + (val('cv_name') || cvUrl.split('/').pop());
+        } else {
+          cvLink.hidden = true;
+          status.textContent = 'No CV uploaded.';
+        }
+
+        var portraitUrl = val('about_portrait');
+        var portraitPreview = document.getElementById('portrait-preview');
+        var portraitImg = document.getElementById('portrait-img');
+        var portraitStatus = document.getElementById('portrait-status');
+        var removePortrait = document.getElementById('remove-portrait');
+        if (portraitUrl) {
+          portraitImg.src = portraitUrl;
+          portraitPreview.hidden = false;
+          removePortrait.hidden = false;
+          portraitStatus.textContent = 'Portrait image uploaded.';
+        } else {
+          portraitImg.removeAttribute('src');
+          portraitPreview.hidden = true;
+          removePortrait.hidden = true;
+          portraitStatus.textContent = 'No portrait uploaded (showing initials placeholder).';
+        }
+      }
+
+      function renderExperience() {
+        list.innerHTML = experience.map(function (item, index) {
+          return '<div class="panel" data-index="' + index + '" style="margin-bottom:12px;padding:16px">' +
+            '<div class="grid-2">' +
+              '<div class="field"><label>Role</label><input data-field="role" type="text" value="' + escapeHtml(item.role || '') + '"></div>' +
+              '<div class="field"><label>Company</label><input data-field="company" type="text" value="' + escapeHtml(item.company || '') + '"></div>' +
+              '<div class="field"><label>Start (optional)</label><input data-field="start_date" type="text" value="' + escapeHtml(item.start_date || '') + '"></div>' +
+              '<div class="field"><label>End (optional)</label><input data-field="end_date" type="text" value="' + escapeHtml(item.end_date || '') + '"></div>' +
+            '</div>' +
+            '<div class="field"><label>Description (optional)</label><textarea data-field="description" rows="2">' + escapeHtml(item.description || '') + '</textarea></div>' +
+            '<div class="actions">' +
+              '<button class="btn btn-sm" data-act="up" type="button">↑</button>' +
+              '<button class="btn btn-sm" data-act="down" type="button">↓</button>' +
+              '<button class="btn btn-sm btn-danger" data-act="remove" type="button">Remove</button>' +
+            '</div>' +
+          '</div>';
+        }).join('') || '<p class="muted">No experience entries.</p>';
+      }
+
+      function readExperienceFromDom() {
+        var rows = list.querySelectorAll('[data-index]');
+        return Array.prototype.map.call(rows, function (row, index) {
+          var existing = experience[index] || {};
+          return {
+            id: existing.id,
+            role: row.querySelector('[data-field="role"]').value,
+            company: row.querySelector('[data-field="company"]').value,
+            start_date: row.querySelector('[data-field="start_date"]').value || null,
+            end_date: row.querySelector('[data-field="end_date"]').value || null,
+            description: row.querySelector('[data-field="description"]').value
+          };
+        });
+      }
+
+      async function load() {
+        try {
+          var data = await api('/api/admin/content');
+          settings = data.settings;
+          experience = data.experience;
+          fillForm();
+          renderExperience();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      document.getElementById('settings-form').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var errorBox = document.getElementById('st-error');
+        var submit = document.getElementById('st-save');
+        errorBox.hidden = true;
+        submit.disabled = true;
+        var payload = {
+          name: document.getElementById('st-name').value,
+          professional_title: document.getElementById('st-title').value,
+          location: document.getElementById('st-location').value,
+          brand: document.getElementById('st-brand').value,
+          hero_headline: document.getElementById('st-hero-headline').value,
+          hero_description: document.getElementById('st-hero-description').value,
+          about_headline: document.getElementById('st-about-headline').value,
+          about_text: document.getElementById('st-about-text').value,
+          toolkit: document.getElementById('st-toolkit').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean),
+          core_skills: document.getElementById('st-skills').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean),
+          contact_headline: document.getElementById('st-contact-headline').value,
+          contact_intro: document.getElementById('st-contact-intro').value,
+          starting_price: document.getElementById('st-price').value.trim(),
+          contact_email: document.getElementById('st-email').value,
+          social_instagram: document.getElementById('st-instagram').value,
+          social_behance: document.getElementById('st-behance').value,
+          social_linkedin: document.getElementById('st-linkedin').value,
+          social_facebook: document.getElementById('st-facebook').value,
+          social_whatsapp: document.getElementById('st-whatsapp').value,
+          availability_text: document.getElementById('st-availability').value,
+          available_for_freelance: document.getElementById('st-freelance').checked
+        };
+        try {
+          var data = await api('/api/admin/content', { method: 'PUT', body: { settings: payload } });
+          settings = data.settings;
+          AdminApp.toast('Content saved.', 'ok');
+        } catch (err) {
+          errorBox.textContent = err.message;
+          errorBox.hidden = false;
+        } finally {
+          submit.disabled = false;
+        }
+      });
+
+      document.getElementById('add-experience').addEventListener('click', function () {
+        experience = readExperienceFromDom();
+        experience.push({ role: '', company: '', description: '', start_date: null, end_date: null });
+        renderExperience();
+      });
+
+      list.addEventListener('click', function (event) {
+        var button = event.target.closest('button[data-act]');
+        if (!button) return;
+        var row = button.closest('[data-index]');
+        var index = Number(row.getAttribute('data-index'));
+        experience = readExperienceFromDom();
+        var action = button.getAttribute('data-act');
+        if (action === 'remove') {
+          experience.splice(index, 1);
+        } else if (action === 'up' && index > 0) {
+          var temp = experience[index - 1];
+          experience[index - 1] = experience[index];
+          experience[index] = temp;
+        } else if (action === 'down' && index < experience.length - 1) {
+          var next = experience[index + 1];
+          experience[index + 1] = experience[index];
+          experience[index] = next;
+        }
+        renderExperience();
+      });
+
+      document.getElementById('save-experience').addEventListener('click', async function () {
+        var payload = readExperienceFromDom();
+        try {
+          var data = await api('/api/admin/content', { method: 'PUT', body: { experience: payload } });
+          experience = data.experience;
+          renderExperience();
+          AdminApp.toast('Experience saved.', 'ok');
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      });
+
+      var cvInput = document.getElementById('cv-input');
+      document.getElementById('upload-cv').addEventListener('click', function () { cvInput.click(); });
+      cvInput.addEventListener('change', async function () {
+        if (!cvInput.files.length) return;
+        var formData = new FormData();
+        formData.append('file', cvInput.files[0]);
+        try {
+          var data = await apiUpload('/api/admin/content/cv', formData);
+          settings.cv_url = data.cv_url;
+          settings.cv_name = data.cv_name;
+          fillForm();
+          AdminApp.toast('CV uploaded.', 'ok');
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        } finally {
+          cvInput.value = '';
+        }
+      });
+
+      var portraitInput = document.getElementById('portrait-input');
+      document.getElementById('upload-portrait').addEventListener('click', function () { portraitInput.click(); });
+      portraitInput.addEventListener('change', async function () {
+        if (!portraitInput.files.length) return;
+        var formData = new FormData();
+        formData.append('file', portraitInput.files[0]);
+        try {
+          var data = await apiUpload('/api/admin/content/portrait', formData);
+          settings.about_portrait = data.about_portrait;
+          fillForm();
+          AdminApp.toast('Portrait uploaded.', 'ok');
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        } finally {
+          portraitInput.value = '';
+        }
+      });
+      document.getElementById('remove-portrait').addEventListener('click', async function () {
+        if (!window.confirm('Remove the portrait image?')) return;
+        try {
+          await api('/api/admin/content/portrait', { method: 'DELETE' });
+          settings.about_portrait = '';
+          fillForm();
+          AdminApp.toast('Portrait removed.', 'ok');
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      });
+
+      AdminApp.ready.then(load);
+    })();
+  </script>
+</body>
+</html>

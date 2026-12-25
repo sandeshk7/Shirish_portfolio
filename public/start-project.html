@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Start a project — Shirish Adhikari</title>
+  <meta name="description" content="Start a design project with Shirish Adhikari. Designs starting from Rs 999.">
+  <meta property="og:title" content="Start a project — Shirish Adhikari">
+  <meta property="og:description" content="Designs starting from Rs 999.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#08090b">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body data-page="start">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <section class="work-hero start-hero">
+      <div class="container">
+        <div>
+          <span class="eyebrow" id="start-availability"></span>
+          <h1>Start a <b>project</b></h1>
+          <p id="contact-sub">Share a few details and I will get back to you.</p>
+        </div>
+        <div class="price-card price-card--filled" data-price-block>
+          <p>Designs starting from</p>
+          <p class="price" data-price>Rs 999</p>
+          <p class="price-note">The final price depends on the type of design, the number of pieces and the deadline.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="project-block" aria-labelledby="brief-title">
+      <div class="contact-grid">
+        <div class="contact-copy">
+          <h2 id="brief-title">Your brief</h2>
+          <p>Helpful things to mention:</p>
+          <ul class="brief-tips">
+            <li>What you need designed, and where it will be used</li>
+            <li>How many pieces, and their sizes if you know them</li>
+            <li>When you need it</li>
+            <li>Your logo, brand colours or examples you like</li>
+          </ul>
+          <div class="contact-list" id="contact-list"></div>
+          <div class="figure" data-figure="dish" data-label="Line drawing of a dish that aims at the cursor"></div>
+        </div>
+        <form class="form" id="contact-form" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label for="cf-name">Name</label>
+              <input id="cf-name" name="name" type="text" autocomplete="name" required>
+            </div>
+            <div class="field">
+              <label for="cf-email">Email</label>
+              <input id="cf-email" name="email" type="email" autocomplete="email" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="cf-type">Project type</label>
+              <select id="cf-type" name="project_type" required>
+                <option value="">Select a type</option>
+                <option>Social Media Design</option>
+                <option>Brand Identity</option>
+                <option>Print &amp; Promotional Design</option>
+                <option>Motion Graphics</option>
+                <option>Campaign Design</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cf-budget">Budget (optional)</label>
+              <input id="cf-budget" name="budget" type="text" placeholder="e.g. Rs 5,000">
+            </div>
+          </div>
+          <div class="field">
+            <label for="cf-message">Message</label>
+            <textarea id="cf-message" name="message" rows="5" required placeholder="Tell me about the project, timeline, and goals…"></textarea>
+          </div>
+          <button class="button" type="submit" id="cf-submit">Send message</button>
+          <div class="form-status" id="cf-status" role="status" aria-live="polite" hidden></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/site.js"></script>
+  <script src="/js/start.js"></script>
+  <script type="module" src="/js/figures.js"></script>
+</body>
+</html>

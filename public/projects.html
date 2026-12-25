@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projects — Shirish Adhikari</title>
+  <meta name="description" content="All design projects by Shirish Adhikari, across social media, campaigns, print, brand identity and motion.">
+  <meta property="og:title" content="Projects — Shirish Adhikari">
+  <meta property="og:description" content="Every published project, with all of its pieces.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#08090b">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body data-page="work">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <section class="work-hero">
+      <div class="page-figure" data-figure="exploded" data-label="Line drawing of a page layout separating into layers"></div>
+      <div class="container">
+        <span class="eyebrow">Portfolio</span>
+        <h1>All <b>projects</b></h1>
+        <p>Every project in one place. Select any piece to see it full size.</p>
+      </div>
+    </section>
+
+    <div class="container projects-bar">
+      <div class="projects-filter" id="projects-filter" role="group" aria-label="Filter by category"></div>
+      <p class="projects-count" id="projects-count" aria-live="polite"></p>
+    </div>
+
+    <div id="projects-list" class="projects-list"><p class="loading-state container">Loading projects…</p></div>
+
+    <section class="project-block" id="project-cases" aria-labelledby="project-cases-title" hidden>
+      <div class="project-head"><h2 id="project-cases-title">Case studies</h2></div>
+      <div class="project-cases" id="project-cases-list"></div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer" aria-hidden="true">
+    <button class="lightbox-close" type="button" data-lb="close" aria-label="Close">✕</button>
+    <button class="lightbox-full" type="button" data-lb="full" aria-label="Toggle fullscreen">⤢</button>
+    <button class="lightbox-prev" type="button" data-lb="prev" aria-label="Previous">←</button>
+    <button class="lightbox-next" type="button" data-lb="next" aria-label="Next">→</button>
+    <div class="lightbox-stage" id="lightbox-stage"></div>
+    <div class="lightbox-caption" id="lightbox-caption"></div>
+  </div>
+
+  <script src="/js/site.js"></script>
+  <script src="/js/projects.js"></script>
+  <script type="module" src="/js/figures.js"></script>
+</body>
+</html>

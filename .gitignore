@@ -1,0 +1,18 @@
+node_modules/
+.env
+*.log
+server/uploads/*
+!server/uploads/.gitkeep
+database/*.sql
+!database/.gitkeep
+.DS_Store
+Thumbs.db
+
+# JSON data store
+/data/*
+!/data/.gitkeep
+server/.image-cache/
+
+# Local backups
+public-backup-*/
+data-backup-*.json

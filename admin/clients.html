@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clients — SHIRISH CMS</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+</head>
+<body data-page="clients.html" data-title="Clients">
+  <div class="admin-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-sm" id="menu-toggle" type="button">Menu</button>
+        <h1 id="page-title">Clients</h1>
+        <span class="spacer"></span>
+      </header>
+      <main class="content">
+        <div class="toolbar">
+          <button class="btn btn-primary" id="new-client" type="button">New Client</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Slug</th><th>Category</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="clients">
+              <tr><td colspan="4" class="muted">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/admin/assets/admin.js"></script>
+  <script>
+    (function () {
+      var api = AdminApp.api;
+      var escapeHtml = AdminApp.escapeHtml;
+      var clients = [];
+      var categories = [];
+      var tbody = document.getElementById('clients');
+
+      function categoryName(id) {
+        var category = categories.find(function (item) { return Number(item.id) === Number(id); });
+        return category ? category.name : '—';
+      }
+
+      async function load() {
+        try {
+          var results = await Promise.all([
+            api('/api/admin/clients'),
+            api('/api/admin/categories')
+          ]);
+          clients = results[0].clients;
+          categories = results[1].categories;
+          render();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      function render() {
+        tbody.innerHTML = clients.map(function (client) {
+          return '<tr>' +
+            '<td>' + escapeHtml(client.name) + '</td>' +
+            '<td class="muted">' + escapeHtml(client.slug) + '</td>' +
+            '<td>' + escapeHtml(categoryName(client.category_id)) + '</td>' +
+            '<td class="actions">' +
+              '<button class="btn btn-sm" data-action="edit" data-id="' + client.id + '">Edit</button>' +
+              '<button class="btn btn-sm" data-action="up" data-id="' + client.id + '">↑</button>' +
+              '<button class="btn btn-sm" data-action="down" data-id="' + client.id + '">↓</button>' +
+              '<button class="btn btn-sm btn-danger" data-action="delete" data-id="' + client.id + '">Delete</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('') || '<tr><td colspan="4" class="muted">No clients yet.</td></tr>';
+      }
+
+      function openForm(client) {
+        var isEdit = Boolean(client);
+        var current = client || { name: '', slug: '', category_id: null };
+        var options = ['<option value="">— None —</option>'].concat(categories.map(function (category) {
+          return '<option value="' + category.id + '"' +
+            (Number(category.id) === Number(current.category_id) ? ' selected' : '') + '>' +
+            escapeHtml(category.name) + '</option>';
+        })).join('');
+
+        var html =
+          '<form id="client-form">' +
+            '<div class="field"><label for="cl-name">Name</label>' +
+              '<input id="cl-name" type="text" required value="' + escapeHtml(current.name) + '"></div>' +
+            '<div class="field"><label for="cl-slug">Slug</label>' +
+              '<input id="cl-slug" type="text" value="' + escapeHtml(current.slug) + '"></div>' +
+            '<div class="field"><label for="cl-category">Category</label>' +
+              '<select id="cl-category">' + options + '</select></div>' +
+            '<div class="form-error" id="cl-error" hidden></div>' +
+            '<div class="form-actions">' +
+              '<button class="btn btn-primary" type="submit" id="cl-submit">' + (isEdit ? 'Save changes' : 'Create client') + '</button>' +
+              '<button class="btn" type="button" data-close>Cancel</button>' +
+            '</div>' +
+          '</form>';
+
+        AdminApp.openModal(isEdit ? 'Edit client' : 'New client', html);
+        var form = document.getElementById('client-form');
+        var errorBox = document.getElementById('cl-error');
+        var submit = document.getElementById('cl-submit');
+
+        form.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          errorBox.hidden = true;
+          submit.disabled = true;
+          var payload = {
+            name: document.getElementById('cl-name').value,
+            slug: document.getElementById('cl-slug').value,
+            category_id: document.getElementById('cl-category').value || null
+          };
+          try {
+            if (isEdit) await api('/api/admin/clients/' + client.id, { method: 'PUT', body: payload });
+            else await api('/api/admin/clients', { method: 'POST', body: payload });
+            AdminApp.closeModal();
+            AdminApp.toast(isEdit ? 'Client updated.' : 'Client created.', 'ok');
+            load();
+          } catch (err) {
+            errorBox.textContent = err.message;
+            errorBox.hidden = false;
+            submit.disabled = false;
+          }
+        });
+      }
+
+      async function move(id, direction) {
+        var index = clients.findIndex(function (client) { return Number(client.id) === Number(id); });
+        var swapWith = direction === 'up' ? index - 1 : index + 1;
+        if (index < 0 || swapWith < 0 || swapWith >= clients.length) return;
+        var temp = clients[index];
+        clients[index] = clients[swapWith];
+        clients[swapWith] = temp;
+        try {
+          await api('/api/admin/clients/reorder', {
+            method: 'POST',
+            body: { order: clients.map(function (client) { return client.id; }) }
+          });
+          load();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      async function remove(id) {
+        var client = clients.find(function (item) { return Number(item.id) === Number(id); });
+        if (!client) return;
+        if (!window.confirm('Delete "' + client.name + '"?')) return;
+        try {
+          await api('/api/admin/clients/' + id, { method: 'DELETE' });
+          AdminApp.toast('Client deleted.', 'ok');
+          load();
+        } catch (err) {
+          AdminApp.toast(err.message, 'error');
+        }
+      }
+
+      document.getElementById('new-client').addEventListener('click', function () { openForm(null); });
+
+      tbody.addEventListener('click', function (event) {
+        var button = event.target.closest('button[data-action]');
+        if (!button) return;
+        var id = Number(button.getAttribute('data-id'));
+        var action = button.getAttribute('data-action');
+        if (action === 'edit') openForm(clients.find(function (c) { return Number(c.id) === id; }));
+        else if (action === 'up') move(id, 'up');
+        else if (action === 'down') move(id, 'down');
+        else if (action === 'delete') remove(id);
+      });
+
+      AdminApp.ready.then(load);
+    })();
+  </script>
+</body>
+</html>
