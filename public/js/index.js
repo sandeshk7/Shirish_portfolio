@@ -451,6 +451,8 @@
     var experience = results[3].experience || [];
     var caseStudies = results[4].caseStudies || [];
 
+    Site.posters = allMedia(projects);
+    document.dispatchEvent(new CustomEvent('posters:ready'));
     renderHero(settings, projects);
     renderHeroWork(projects, tree);
     renderPosters(projects, tree);

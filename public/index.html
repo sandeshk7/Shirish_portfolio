@@ -16,8 +16,85 @@
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/home.css">
   <link rel="stylesheet" href="/css/panels.css">
+  <link rel="stylesheet" href="/css/intro.css">
+  <script>
+    // Opening film: on the first visit and on every refresh. Not when coming back
+    // from another page, following a link to a section, or with reduced motion.
+    (function () {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var entry = performance.getEntriesByType('navigation')[0];
+      var refreshed = !!entry && entry.type === 'reload';
+      var seen = true;
+      try {
+        seen = !!sessionStorage.getItem('introSeen');
+        sessionStorage.setItem('introSeen', '1');
+      } catch (error) { /* storage blocked: only a refresh plays it */ }
+      if (!refreshed && (seen || location.hash)) return;
+      // The film ends on the top of the page, so a refresh starts there
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      history.scrollRestoration = 'manual';
+      document.documentElement.classList.add('intro-on');
+      window.introFailsafe = setTimeout(function () { document.documentElement.classList.remove('intro-on'); }, 10000);
+    })();
+  </script>
 </head>
 <body data-page="home">
+  <!-- Opening film, see js/intro.js -->
+  <div class="intro" id="intro">
+    <div class="intro-black"></div>
+    <p class="intro-wait" aria-hidden="true">Loading</p>
+    <div class="intro-stage" aria-hidden="true">
+      <div class="intro-city">
+        <div class="intro-lamp"><div class="intro-beam"></div></div>
+        <div class="intro-signal">
+          <svg viewBox="-60 -60 120 120">
+            <defs><radialGradient id="intro-moon"><stop offset="0" stop-color="#fff3bf"/><stop offset=".55" stop-color="#f5c518" stop-opacity=".85"/><stop offset=".82" stop-color="#f5c518" stop-opacity=".32"/><stop offset="1" stop-color="#f5c518" stop-opacity="0"/></radialGradient></defs>
+            <circle r="60" fill="url(#intro-moon)"/>
+            <path fill="#111318" d="M0-5 2-11 4.500-5C9-4 11-8 13-14c11-3 23 1 30 13-6-2-10 0-12 6-4-4-9-3-12 3-4-4-9-2-11 4L0 19-8 12c-2-6-7-8-11-4-3-6-8-7-12-3-2-6-6-8-12-6 7-12 19-16 30-13 2 6 4 10 8.500 9L-2-11z"/>
+          </svg>
+        </div>
+        <div class="intro-rain"></div>
+      </div>
+      <div class="intro-shade"></div>
+      <div class="intro-scene intro-scene--logo">
+        <div class="intro-logo">
+          <div class="intro-mark">
+          <svg viewBox="0 0 48 36">
+            <defs>
+              <linearGradient id="intro-silver" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#f2f3f5"/><stop offset=".3" stop-color="#c8cdd5"/><stop offset=".49" stop-color="#7d8592"/><stop offset=".52" stop-color="#e4e7ec"/><stop offset=".78" stop-color="#a4abb7"/><stop offset="1" stop-color="#5c6470"/></linearGradient>
+              <linearGradient id="intro-edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#6b7380"/><stop offset="1" stop-color="#f2f3f5"/></linearGradient>
+              <linearGradient id="intro-glint"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+              <clipPath id="intro-plate"><path d="M11 0h34a3 3 0 0 1 2.900 3.700l-7 30A3 3 0 0 1 38 36H3a3 3 0 0 1-2.900-3.700l8-30A3 3 0 0 1 11 0z"/></clipPath>
+            </defs>
+            <path class="plate" d="M11 0h34a3 3 0 0 1 2.900 3.700l-7 30A3 3 0 0 1 38 36H3a3 3 0 0 1-2.900-3.700l8-30A3 3 0 0 1 11 0z"/>
+          </svg>
+          <canvas class="intro-metal"></canvas>
+          <svg class="intro-letters" viewBox="0 0 48 36">
+            <path class="edge" d="M11 0h34a3 3 0 0 1 2.900 3.700l-7 30A3 3 0 0 1 38 36H3a3 3 0 0 1-2.900-3.700l8-30A3 3 0 0 1 11 0z"/>
+            <text x="24" y="27.500" text-anchor="middle">SA</text>
+            <g clip-path="url(#intro-plate)"><g class="intro-gloss"><path fill="url(#intro-glint)" d="M8 0h14l-8 36H0z"/></g></g>
+          </svg>
+          </div>
+          <div class="intro-mirror"><svg viewBox="0 0 48 36"><path class="plate" d="M11 0h34a3 3 0 0 1 2.900 3.700l-7 30A3 3 0 0 1 38 36H3a3 3 0 0 1-2.900-3.700l8-30A3 3 0 0 1 11 0z"/><text x="24" y="27.500" text-anchor="middle">SA</text></svg></div>
+          <div class="intro-signature">Shirish Adhikari</div>
+        </div>
+        <i class="intro-ray"></i>
+      </div>
+      <div class="intro-scene intro-scene--name">
+        <div class="intro-name"></div>
+        <div class="intro-label">Graphic designer &amp; motion graphics designer</div>
+      </div>
+      <i class="intro-flash"></i>
+      <div class="intro-scene intro-scene--signature">
+        <i class="intro-streak"></i>
+        <div class="intro-headline">
+          <div class="intro-line"><span class="word"><span class="char">T</span><span class="char">h</span><span class="char">e</span></span><span class="word"><span class="char">c</span><span class="char">i</span><span class="char">t</span><span class="char">y</span></span><span class="word"><span class="char">n</span><span class="char">e</span><span class="char">e</span><span class="char">d</span><span class="char">s</span></span></div>
+          <div class="intro-creators"><span class="word"><span class="char">C</span><span class="char">r</span><span class="char">e</span><span class="char">a</span><span class="char">t</span><span class="char">o</span><span class="char">r</span><span class="char">s</span><span class="char">.</span></span><span class="intro-shine">Creators.</span></div>
+        </div>
+      </div>
+    </div>
+    <button class="intro-skip" type="button">Skip intro</button>
+  </div>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <div id="site-header"></div>
 
@@ -100,6 +177,18 @@
         </div>
       </article>
     </div>
+
+    <!-- Every poster on a slow 3D spiral, see js/spiral.js -->
+    <section class="section spiral" id="posters-3d" aria-labelledby="spiral-title">
+      <div class="spiral-copy">
+        <h2 id="spiral-title">All my <b>posters</b></h2>
+        <p>Drag to spin them. Select a poster to open its project.</p>
+        <a class="button" href="/projects.html">View all projects <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="spiral-stage" id="spiral-stage">
+        <button class="spiral-pause" id="spiral-pause" type="button" hidden>Pause</button>
+      </div>
+    </section>
 
     <!-- About, in full -->
     <section class="section" id="about" aria-labelledby="about-headline">
@@ -207,6 +296,9 @@
   <script src="/js/site.js"></script>
   <script src="/js/index.js"></script>
   <script type="module" src="/js/figures.js"></script>
+  <script type="module" src="/js/spiral.js"></script>
   <script src="/js/motion.js"></script>
+  <script src="/js/intro-metal.js"></script>
+  <script src="/js/intro.js" onerror="document.documentElement.classList.remove('intro-on')"></script>
 </body>
 </html>

@@ -1,0 +1,378 @@
+/* Five-second opening, homepage only. Shown while <html> has .intro-on, which
+   the small script in the page head sets on a first visit and on refresh. */
+.intro {
+  display: none;
+}
+
+html.intro-on {
+  background: #000;
+  overflow: hidden;
+}
+
+/* Holds the scrollbar's place, so the page does not shift when it returns */
+html.intro-on body {
+  padding-right: var(--scrollbar, 0);
+}
+
+html.intro-on .intro {
+  --obsidian: #08090d;
+  --gotham: #111318;
+  --charcoal: #1c2028;
+  --silver: #c8cdd5;
+  --off-white: #f2f3f5;
+  --yellow: #f5c518;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: block;
+  overflow: hidden;
+  color: var(--off-white);
+  font-family: "Bebas Neue", "Arial Narrow", Impact, sans-serif;
+  line-height: 0.86;
+  user-select: none;
+  contain: strict;
+}
+
+.intro-black,
+.intro-city,
+.intro-city > *,
+.intro-shade,
+.intro-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.intro-black {
+  background: #000;
+}
+
+/* Everything stays hidden until the timeline takes over */
+.intro-stage {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.intro.is-playing .intro-stage {
+  visibility: visible;
+}
+
+.intro-scene {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+}
+
+/* Shown only when the page is slow, never as part of the film */
+.intro-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: #8c8d8c;
+  font: 400 0.8125rem/1.4 "JetBrains Mono", ui-monospace, monospace;
+  opacity: 0;
+  animation: intro-wait 300ms 900ms forwards;
+}
+
+.intro.is-playing .intro-wait {
+  display: none;
+}
+
+@keyframes intro-wait {
+  to { opacity: 1; }
+}
+
+.intro-skip {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 5;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(200, 205, 213, 0.4);
+  border-radius: 4px;
+  background: rgba(8, 9, 13, 0.6);
+  color: var(--silver);
+  font: 500 0.875rem/1 "Inter", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.intro-skip:hover {
+  border-color: var(--yellow);
+  color: var(--off-white);
+}
+
+.intro-skip:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+/* 1. Logo ------------------------------------------------------------------- */
+.intro-ray {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 70vw;
+  height: 2px;
+  background: linear-gradient(to right, transparent, var(--yellow) 78%, #fff 98%, transparent);
+  box-shadow: 0 0 22px 2px rgba(245, 197, 24, 0.45);
+}
+
+.intro-logo {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+
+.intro-logo::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 260%;
+  aspect-ratio: 1.6;
+  background: radial-gradient(closest-side, rgba(200, 205, 213, 0.17), transparent);
+  transform: translate(-50%, -62%);
+}
+
+.intro-logo svg {
+  position: relative;
+  display: block;
+  width: clamp(168px, 17vw, 300px);
+  height: auto;
+  overflow: visible;
+}
+
+.intro-mark {
+  position: relative;
+}
+
+.intro-mark .intro-metal,
+.intro-mark .intro-letters {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The canvas is a plain rectangle, cut to the plate's outline */
+.intro-metal {
+  --plate: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 36'%3E%3Cpath d='M11 0h34a3 3 0 0 1 2.9 3.7l-7 30A3 3 0 0 1 38 36H3a3 3 0 0 1-2.900-3.700l8-30A3 3 0 0 1 11 0z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--plate) center / 100% 100% no-repeat;
+  mask: var(--plate) center / 100% 100% no-repeat;
+}
+
+.intro-letters .edge {
+  fill: none;
+  stroke: url(#intro-edge);
+  stroke-width: 0.5;
+}
+
+.intro-logo .plate {
+  fill: url(#intro-silver);
+  stroke: url(#intro-edge);
+  stroke-width: 0.5;
+}
+
+.intro-logo text {
+  fill: #0b0c10;
+  font-family: "Bebas Neue", "Arial Narrow", Impact, sans-serif;
+  font-size: 25px;
+}
+
+.intro-mirror {
+  height: clamp(44px, 4.6vw, 82px);
+  margin-top: 5px;
+  overflow: hidden;
+  opacity: 0.3;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+  mask-image: linear-gradient(to bottom, #000, transparent);
+}
+
+.intro-mirror svg {
+  transform: scaleY(-1);
+}
+
+.intro-signature {
+  margin-top: 4px;
+  color: var(--silver);
+  font-size: clamp(1.375rem, 2vw, 2.125rem);
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+}
+
+/* 2. Name ------------------------------------------------------------------- */
+.intro-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.24em;
+  font-size: min(15.4vw, 62svh);
+  white-space: nowrap;
+}
+
+.intro .word {
+  display: inline-flex;
+  padding: 0.09em 0.02em 0.02em;
+  clip-path: inset(0 -0.2em);
+}
+
+.intro .char {
+  display: inline-block;
+  will-change: transform, filter;
+}
+
+.intro-label {
+  margin-top: clamp(12px, 1.6vw, 28px);
+  color: var(--silver);
+  font: 400 clamp(0.6875rem, 0.95vw, 1rem)/1.5 "JetBrains Mono", ui-monospace, monospace;
+  text-align: center;
+}
+
+.intro-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 46% at 50% 50%, rgba(242, 243, 245, 0.5), rgba(245, 197, 24, 0.13) 45%, transparent 75%);
+}
+
+/* 3. City ------------------------------------------------------------------- */
+.intro-city {
+  background:
+    radial-gradient(70% 46% at 40% 78%, rgba(150, 160, 180, 0.5), transparent),
+    linear-gradient(to bottom, #050609, var(--obsidian) 24%, var(--gotham) 48%, #343a47 82%, var(--charcoal));
+  transform-origin: 62% 60%;
+}
+
+.intro-city canvas,
+.intro-city .intro-lamp {
+  left: -10%;
+  width: 120%;
+  height: 100%;
+  max-width: none;
+}
+
+.intro-city > * {
+  will-change: transform;
+}
+
+.intro-city .intro-fog {
+  top: auto;
+  bottom: -8%;
+  height: 58%;
+}
+
+/* Glow around the lamp itself */
+.intro-lamp::before {
+  content: "";
+  position: absolute;
+  bottom: calc(26% - 6vmax);
+  left: 72%;
+  width: 12vmax;
+  height: 12vmax;
+  margin-left: -6vmax;
+  background: radial-gradient(closest-side, rgba(255, 244, 200, 0.95), rgba(245, 197, 24, 0.36) 26%, transparent);
+}
+
+/* The lamp shares the front row's box, so it stays bolted to its rooftop */
+.intro-beam {
+  position: absolute;
+  bottom: 26%;
+  left: 72%;
+  width: 90vmax;
+  height: 130vmax;
+  margin-left: -45vmax;
+  transform-origin: 50% 100%;
+  will-change: transform;
+  background: conic-gradient(from -8deg at 50% 100%, transparent, rgba(245, 197, 24, 0.34) 4deg, rgba(255, 226, 120, 0.72) 8deg, rgba(245, 197, 24, 0.34) 12deg, transparent 16deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 100%, #000 8%, rgba(0, 0, 0, 0.42) 42%, transparent 88%);
+  mask-image: radial-gradient(circle at 50% 100%, #000 8%, rgba(0, 0, 0, 0.42) 42%, transparent 88%);
+}
+
+.intro-city .intro-signal {
+  inset: 15% auto auto 34%;
+  width: clamp(130px, 25vmin, 290px);
+  height: auto;
+  aspect-ratio: 1;
+  translate: -50% 0;
+}
+
+.intro-signal svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.intro-city .intro-rain {
+  inset: -300px -10% 0;
+  opacity: 0.4;
+}
+
+.intro-shade {
+  background: radial-gradient(75% 65% at 50% 50%, rgba(8, 9, 13, 0.66), rgba(8, 9, 13, 0.92));
+}
+
+/* 4. Signature -------------------------------------------------------------- */
+.intro-headline {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  transform-origin: 0 0;
+}
+
+.intro-line {
+  display: flex;
+  gap: 0.22em;
+  font-size: min(9.6vw, 17svh);
+}
+
+.intro-creators {
+  font-kerning: none; /* split letters cannot kern, so the light copy must not either */
+  position: relative;
+  color: var(--yellow);
+  font-size: min(28.5vw, 52svh);
+  white-space: nowrap;
+}
+
+.intro-creators .word {
+  clip-path: none;
+  padding-bottom: 0;
+}
+
+/* A second copy of the word that only carries the passing light */
+.intro-shine {
+  position: absolute;
+  inset: 0;
+  padding: 0.09em 0.02em 0;
+  background: linear-gradient(105deg, transparent 42%, #fffbe6 49%, #fff 51%, transparent 58%) 130% 0 / 260% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.intro-streak {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 46vw;
+  height: 3px;
+  background: linear-gradient(to right, transparent, var(--yellow) 70%, #fff 97%, transparent);
+  box-shadow: 0 0 34px 5px rgba(245, 197, 24, 0.5);
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  .intro-name {
+    flex-direction: column;
+    align-items: center;
+    font-size: min(30vw, 34svh);
+  }
+
+  .intro-line {
+    font-size: min(16vw, 17svh);
+  }
+
+  .intro-city .intro-signal {
+    top: 17%;
+  }
+}

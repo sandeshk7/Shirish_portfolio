@@ -20,8 +20,11 @@
     lenis.on('scroll', ScrollTrigger.update);
   }
 
-  gsap.from('.hero-role', { opacity: 0, y: 12, duration: 0.6, ease: 'power3.out' });
-  gsap.from('.hero-work', { opacity: 0, y: 24, duration: 0.9, delay: 0.15, ease: 'power3.out' });
+  // The opening film brings the hero in itself
+  if (!document.documentElement.classList.contains('intro-on')) {
+    gsap.from('.hero-role', { opacity: 0, y: 12, duration: 0.6, ease: 'power3.out' });
+    gsap.from('.hero-work', { opacity: 0, y: 24, duration: 0.9, delay: 0.15, ease: 'power3.out' });
+  }
 
   gsap.utils.toArray('.panel').forEach(function (panel, i) {
     gsap.from(panel, {

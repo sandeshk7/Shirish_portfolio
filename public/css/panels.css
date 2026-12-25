@@ -615,3 +615,84 @@ main > .section .container {
     margin-bottom: 0;
   }
 }
+
+/* Poster spiral */
+main > .spiral {
+  position: relative;
+  height: clamp(480px, 74svh, 820px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.spiral-copy {
+  position: absolute;
+  top: 50%;
+  left: clamp(20px, 3.4vw, 56px);
+  z-index: 1;
+  width: min(34%, 460px);
+  transform: translateY(-50%);
+}
+
+.spiral-copy p {
+  margin: var(--space-4) 0 var(--space-5);
+  color: var(--ink-2);
+  font-size: 1.125rem;
+}
+
+.spiral-stage {
+  position: absolute;
+  inset: 0 0 0 30%;
+}
+
+.spiral-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.spiral-stage.is-dragging canvas {
+  cursor: grabbing;
+}
+
+.spiral-pause {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.spiral-pause[hidden] {
+  display: none;
+}
+
+.spiral-pause:hover {
+  border-color: var(--accent);
+}
+
+@media (max-width: 760px) {
+  main > .spiral {
+    height: auto;
+  }
+
+  .spiral-copy {
+    position: static;
+    width: auto;
+    padding: clamp(40px, 4.5vw, 72px) 20px 0;
+    transform: none;
+  }
+
+  .spiral-stage {
+    position: relative;
+    inset: auto;
+    height: 460px;
+    margin-top: var(--space-6);
+  }
+}
