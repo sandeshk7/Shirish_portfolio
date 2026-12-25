@@ -313,7 +313,7 @@
       ? '<video src="' + esc(media.file_path) + '" preload="metadata" muted playsinline></video>' +
         '<span class="play">Play video</span>'
       : '<img src="' + esc(media.thumb_path || media.file_path) + '" alt="' +
-        esc(media.alt_text || entry.project.title) + '" loading="lazy">';
+        esc(media.alt_text || '') + '" loading="lazy" decoding="async">';
     var title = entry.project.title || 'Untitled';
     var campaign = entry.project.campaign_name ? String(entry.project.campaign_name).trim() : '';
     var showMeta = campaign && campaign.toLowerCase() !== title.trim().toLowerCase() ? campaign : '';

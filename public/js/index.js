@@ -103,7 +103,8 @@
     host.innerHTML = chosen.map(function (entry, i) {
       return '<a href="' + projectUrl(entry.project) + '">' +
         '<img ' + Site.imgAttrs(entry.media.file_path, i ? '(max-width: 960px) 32vw, 19vw' : '(max-width: 960px) 64vw, 37vw', [480, 800, 1200]) +
-        ' alt="' + esc(entry.media.alt_text || displayTitle(entry.project, names)) + '" decoding="async"></a>';
+        ' alt="' + esc(entry.media.alt_text || displayTitle(entry.project, names)) + '"' +
+        (i ? '' : ' fetchpriority="high"') + ' decoding="async"></a>';
     }).join('');
   }
 

@@ -13,7 +13,7 @@
   }
 
   var DURATION = 5;
-  var MAX_WAIT = 8000; // a very slow connection gets the page, not a long black screen
+  var MAX_WAIT = 5000; // since the screen went black: a slow connection gets the page, not a long black screen
   var skipButton = intro.querySelector('.intro-skip');
   var page = ['.skip-link', '#site-header', '#main-content', '#site-footer']
     .map(function (q) { return document.querySelector(q); }).filter(Boolean);
@@ -53,7 +53,6 @@
       main.focus({ preventScroll: true });
       main.addEventListener('blur', function () { main.removeAttribute('tabindex'); }, { once: true });
     }
-    if (window.ScrollTrigger) ScrollTrigger.refresh();
   }
 
   function skip() {
@@ -91,7 +90,10 @@
         return img.decode().catch(function () {});
       }));
     });
-    return Promise.all([fonts, loaded, hero]);
+    // The logo's metal is worth a short wait, not a long one
+    var giveUp = Date.now() + 1500;
+    var shader = until(function () { return !metal || metal.ready() || Date.now() > giveUp; });
+    return Promise.all([fonts, loaded, hero, shader, drawCity()]);
   }
 
   /* --- Artwork, drawn once and then only moved -------------------------------- */
@@ -252,19 +254,33 @@
     return canvas.toDataURL();
   }
 
+  /** Draws the city one layer at a time, leaving the browser free in between. */
   function drawCity() {
-    var far = skyline({ className: 'intro-far', seed: 4211, width: [2.4, 3.2], height: [0.26, 0.3], color: ['#262b35', '#454d5c'], rim: 'rgba(200,205,213,0.1)', window: 0.42, lights: 0.05, glow: 0.35, gap: 0.35 });
-    var mid = skyline({ className: 'intro-mid', seed: 90817, width: [4, 4.5], height: [0.18, 0.32], color: ['#101217', '#1c2028'], rim: 'rgba(200,205,213,0.22)', window: 0.5, lights: 0.17, glow: 0.75, gap: 0.6 });
-    var near = skyline({ className: 'intro-near', seed: 5519, width: [7, 7], height: [0.07, 0.17], color: ['#08090d', '#050609'], rim: 'rgba(200,205,213,0.26)', window: 0.7, lights: 0.09, glow: 0.8, gap: 0.5, lamp: 0.72 });
     var city = $('.intro-city');
     var lamp = $('.intro-lamp');
     var rain = $('.intro-rain');
-    city.insertBefore(smoke('intro-clouds', 1301, [96, 104, 122], 0.7, true), city.firstChild);
-    city.insertBefore(far, lamp);
-    city.insertBefore(mid, lamp);
-    city.insertBefore(smoke('intro-fog', 8123, [120, 128, 146], 0.42, false), lamp);
-    city.insertBefore(near, rain);
-    rain.style.backgroundImage = 'url(' + rainTile() + ')';
+    function before(next, make) {
+      return function () { city.insertBefore(make(), next()); };
+    }
+    var atLamp = function () { return lamp; };
+    var layers = [
+      before(function () { return city.firstChild; }, function () { return smoke('intro-clouds', 1301, [96, 104, 122], 0.7, true); }),
+      before(atLamp, function () { return skyline({ className: 'intro-far', seed: 4211, width: [2.4, 3.2], height: [0.26, 0.3], color: ['#262b35', '#454d5c'], rim: 'rgba(200,205,213,0.1)', window: 0.42, lights: 0.05, glow: 0.35, gap: 0.35 }); }),
+      before(atLamp, function () { return skyline({ className: 'intro-mid', seed: 90817, width: [4, 4.5], height: [0.18, 0.32], color: ['#101217', '#1c2028'], rim: 'rgba(200,205,213,0.22)', window: 0.5, lights: 0.17, glow: 0.75, gap: 0.6 }); }),
+      before(atLamp, function () { return smoke('intro-fog', 8123, [120, 128, 146], 0.42, false); }),
+      before(function () { return rain; }, function () { return skyline({ className: 'intro-near', seed: 5519, width: [7, 7], height: [0.07, 0.17], color: ['#08090d', '#050609'], rim: 'rgba(200,205,213,0.26)', window: 0.7, lights: 0.09, glow: 0.8, gap: 0.5, lamp: 0.72 }); }),
+      function () { rain.style.backgroundImage = 'url(' + rainTile() + ')'; }
+    ];
+    return layers.reduce(function (previous, layer) {
+      return previous.then(function () {
+        return new Promise(function (resolve, reject) {
+          setTimeout(function () {
+            if (done) return;
+            try { layer(); resolve(); } catch (error) { reject(error); }
+          }, 0);
+        });
+      });
+    }, Promise.resolve());
   }
 
   /* --- Words ----------------------------------------------------------------- */
@@ -291,11 +307,12 @@
     if (initials) $$('.intro-logo text').forEach(function (el) { el.textContent = initials.textContent; });
     $('.intro-signature').textContent = name;
     letters($('.intro-name'), name);
-    drawCity();
     // Without WebGL the drawn silver plate underneath simply stays
-    metal = window.IntroMetal ? window.IntroMetal($('.intro-metal')) : null;
-    if (metal) metal.draw(0, 0);
-    else $('.intro-metal').remove();
+    if (metal && !(metal.ready() && metal.start())) {
+      metal.destroy();
+      metal = null;
+    }
+    if (!metal) $('.intro-metal').remove();
   }
 
   /* --- The film ---------------------------------------------------------------- */
@@ -397,6 +414,20 @@
     return tl;
   }
 
+  /** Slow frames during the logo mean the city would stutter: drop its costliest layers. */
+  function watchFrames() {
+    var last = 0, total = 0, count = 0;
+    requestAnimationFrame(function sample(now) {
+      if (done || !timeline || timeline.time() > 1) {
+        if (count && total / count > 26) intro.classList.add('is-light');
+        return;
+      }
+      if (last && now - last < 250) { total += now - last; count += 1; }
+      last = now;
+      requestAnimationFrame(sample);
+    });
+  }
+
   function scrollbarWidth() {
     var probe = document.createElement('div');
     probe.style.cssText = 'position:absolute;top:-99px;width:50px;height:50px;overflow:scroll';
@@ -413,7 +444,8 @@
   document.addEventListener('keydown', onKey);
   skipButton.addEventListener('click', skip);
 
-  var slow = setTimeout(skip, MAX_WAIT);
+  var slow = setTimeout(skip, Math.max(500, MAX_WAIT - (performance.now() - window.introStart)));
+  metal = window.IntroMetal ? window.IntroMetal($('.intro-metal')) : null;
   pageReady().then(function () {
     clearTimeout(slow);
     if (done || intro.classList.contains('is-leaving')) return;
@@ -434,7 +466,11 @@
         requestAnimationFrame(warm);
       } else {
         timeline.play(0);
+        watchFrames();
       }
     });
+  }).catch(function (error) {
+    finish();
+    throw error;
   });
 })();

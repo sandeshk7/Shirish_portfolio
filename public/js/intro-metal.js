@@ -78,39 +78,50 @@ void main(){
   o = vec4(silver + ring * .14, 1.);
 }`;
 
-  /** Returns { draw(time, ring), destroy() }, or null when the browser cannot do it. */
+  /**
+   * Starts compiling at once and returns { ready(), start(), draw(time, ring), destroy() },
+   * or null without WebGL 2. The driver compiles in the background; asking for the
+   * result before ready() says yes would freeze the page for half a second.
+   */
   window.IntroMetal = function (canvas) {
-    var box = canvas.getBoundingClientRect();
-    var ratio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(2, Math.round(canvas.clientWidth * ratio));
-    canvas.height = Math.max(2, Math.round(canvas.clientHeight * ratio));
-    var gl = box.width && canvas.getContext('webgl2', { alpha: false, antialias: false });
+    var gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
     if (!gl) return null;
-
-    function shader(type, source) {
-      var s = gl.createShader(type);
-      gl.shaderSource(s, source);
-      gl.compileShader(s);
-      return s;
-    }
+    var parallel = gl.getExtension('KHR_parallel_shader_compile');
     var program = gl.createProgram();
-    gl.attachShader(program, shader(gl.VERTEX_SHADER, VERT));
-    gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAG));
+    var uT = null;
+    var uRing = null;
+
+    [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]].forEach(function (part) {
+      var shader = gl.createShader(part[0]);
+      gl.shaderSource(shader, part[1]);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    });
     gl.bindAttribLocation(program, 0, 'position');
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-
-    gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform2f(gl.getUniformLocation(program, 'uRes'), canvas.width, canvas.height);
-    var uT = gl.getUniformLocation(program, 'uT');
-    var uRing = gl.getUniformLocation(program, 'uRing');
 
     return {
+      ready: function () {
+        return !parallel || gl.isContextLost() || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR);
+      },
+      /** Sizes the canvas and draws the first frame; false if the shader failed. */
+      start: function () {
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
+        var ratio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(2, Math.round(canvas.clientWidth * ratio));
+        canvas.height = Math.max(2, Math.round(canvas.clientHeight * ratio));
+        gl.useProgram(program);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform2f(gl.getUniformLocation(program, 'uRes'), canvas.width, canvas.height);
+        uT = gl.getUniformLocation(program, 'uT');
+        uRing = gl.getUniformLocation(program, 'uRing');
+        this.draw(0, 0);
+        return true;
+      },
       draw: function (time, ring) {
         gl.uniform1f(uT, time);
         gl.uniform1f(uRing, ring);

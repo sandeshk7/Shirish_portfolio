@@ -87,11 +87,21 @@ npm test
 | `NODE_ENV` | `development` | Set to `production` behind HTTPS (enables `secure` session cookies) |
 | `SESSION_SECRET` | *(required)* | Secret used to sign `portfolio.sid` session cookies; server exits if missing |
 | `CORS_ORIGIN` | `true` (reflect origin) | Allowed origin(s) for CORS in production (e.g. `https://yourdomain.com`) |
+| `SITE_URL` | *(address being visited)* | Public address, e.g. `https://yourdomain.com`; used in canonical links, `/sitemap.xml` and link previews |
 | `RATE_LIMIT_MAX` | `300` | Global API/page rate limit per 15-minute window |
 | `LOGIN_RATE_LIMIT_MAX` | `10` | Max `/api/auth/login` attempts per 15-minute window |
 | `BCRYPT_ROUNDS` | `10` | Cost factor for `bcrypt` password hashing |
 | `DATA_DIR` | `./data` | Optional custom directory for JSON collections and `/sessions` |
 | `MAX_UPLOAD_MB` | `100` | Maximum per-file upload size in MB for images/videos |
+
+---
+
+## How Pages Load
+
+- **Content comes with the page.** `server/lib/pages.js` puts the published data, search tags and the hero text into each HTML file as it is sent, so a visit makes no API calls. A new public page needs an entry in `PAGES` there and a link in the sitemap list.
+- **3D poster gallery (`public/js/spiral.js`)** loads when a visitor gets near it, draws each poster image once however often it repeats, and lowers its resolution if frames run late. Without WebGL it becomes a plain row of posters.
+- **Opening film (`public/js/intro.js`)** plays on the first visit and on refresh. It is skipped on very slow (2G) connections, with data saving or reduced motion, and gives up if the page is not ready about five seconds after the screen goes black.
+- **Files in `public/vendor` are cached for 30 days.** Give a changed file a new name. The three.js bundle is built from `scripts/three-gallery.entry.js`; the command is at the top of that file.
 
 ---
 
@@ -126,6 +136,7 @@ npm test
    - `NODE_ENV=production` (ensures `secure: true` session cookies over HTTPS; `app.set('trust proxy', 1)` is already enabled for reverse proxies)
    - `SESSION_SECRET=<strong-random-64+-char-secret>`
    - `CORS_ORIGIN=https://your-domain.com`
+   - `SITE_URL=https://your-domain.com`
    - `PORT=3000` (or platform-assigned port)
 4. **Install & initialize on first deploy**:
    ```bash

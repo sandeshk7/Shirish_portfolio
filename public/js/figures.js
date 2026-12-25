@@ -3,11 +3,12 @@
  * <div data-figure="terrain"></div> mounts a line illustration that answers the
  * cursor. Figures mount only when they come near the viewport.
  */
-const loaded = import('/vendor/hairline-0.5.1.js');
+let library = null; // 40 KB, so not before the first figure is near
 const els = document.querySelectorAll('[data-figure]');
 
 function mount(el) {
-  loaded.then((lib) => {
+  library = library || import('/vendor/hairline-0.5.1.js');
+  library.then((lib) => {
     const make = lib[el.dataset.figure];
     if (make && el.isConnected) make(el, { intensity: 0.7, theme: 'auto', label: el.dataset.label });
   }).catch(() => { el.hidden = true; });

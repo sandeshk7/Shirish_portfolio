@@ -18,7 +18,15 @@
       .replace(/'/g, '&#39;');
   }
 
+  // The server sends the page's content with it (server/lib/pages.js)
+  var pageData = {};
+  try {
+    pageData = JSON.parse(document.getElementById('page-data').textContent);
+  } catch (err) { /* opened without the server's data: fetch it below */ }
+
   async function api(path, options) {
+    var included = !options && pageData[path.replace('/api/', '')];
+    if (included) return included;
     var response = await fetch(path, options);
     var data = null;
     try {
@@ -352,10 +360,9 @@
     renderFooter(settings);
     renderPrice(settings);
 
-    if (document.body.getAttribute('data-page') === 'home' && settings.site_title) {
-      document.title = settings.site_title;
-    }
-    if (settings.meta_description) {
+    var home = document.body.getAttribute('data-page') === 'home';
+    if (home && settings.site_title) document.title = settings.site_title;
+    if (home && settings.meta_description) {
       var meta = document.querySelector('meta[name="description"]');
       if (meta) meta.setAttribute('content', settings.meta_description);
       var og = document.querySelector('meta[property="og:description"]');

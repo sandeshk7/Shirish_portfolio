@@ -1,9 +1,13 @@
 /*
  * Spiral of posters on the homepage.
  * Adapted from the "Gallery" component of ThreeUI (threeui.com),
- * Copyright (c) 2026 Meng To, MIT License.
+ * Copyright (c) 2026 Meng To, MIT License: /vendor/THREEUI-LICENSE.txt
  * Changes: plain JavaScript, the site's own posters at 4:5, an endless spiral,
  * dragging, a pause button, and posters that open their project.
+ *
+ * Cost: one draw call per poster image however often it repeats, textures no
+ * larger than they appear, a resolution that follows the measured frame time,
+ * and no frames at all while it is off screen, hidden or paused.
  */
 const section = document.getElementById('posters-3d');
 const stage = document.getElementById('spiral-stage');
@@ -12,6 +16,9 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const RADIUS = 6;
 const FOV = 35;
+const HALF_VIEW = Math.tan((FOV / 2) * Math.PI / 180);
+const COPIES = 18; // posters kept above and below, so the ends stay out of view
+const BACK_TINT = [0.034, 0.037, 0.045]; // the dim inside of the ring, linear RGB
 
 /** Every poster on the page, once index.js has the projects. */
 function posters() {
@@ -21,8 +28,66 @@ function posters() {
   });
 }
 
-async function mount() {
-  const [THREE, all] = await Promise.all([import('/vendor/three-gallery-0.170.0.js'), posters()]);
+function projectUrl(entry) {
+  return '/projects.html#' + encodeURIComponent(entry.project.slug || '');
+}
+
+/* Resolution ----------------------------------------------------------------- */
+
+/**
+ * Steps the resolution down when frames run late and back up when they do not.
+ * The two thresholds sit far apart, and a step up that fails is not tried
+ * again, so the picture never flickers between two qualities.
+ */
+function createQuality(onChange) {
+  const top = Math.min(window.devicePixelRatio || 1, 1.75);
+  const steps = [top, top * 0.75, top * 0.55].filter((ratio, i) => !i || ratio >= 0.6);
+  const weak = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
+  let level = weak ? Math.min(1, steps.length - 1) : 0;
+  let best = 0; // the highest quality still worth trying
+  let climbed = false;
+  let total = 0;
+  let count = 0;
+  let calm = 0;
+
+  function change(next) {
+    level = next;
+    calm = 0;
+    onChange();
+  }
+
+  return {
+    get ratio() { return steps[level]; },
+    get level() { return level; },
+    reset() { total = count = 0; },
+    frame(ms) {
+      if (ms > 250) return; // a stall elsewhere, not the cost of drawing
+      total += ms;
+      count += 1;
+      if (count < 45) return;
+      const average = total / count;
+      total = count = 0;
+      if (average > 24 && level < steps.length - 1) {
+        if (climbed) best = level + 1; // it was tried and did not hold
+        climbed = false;
+        change(level + 1);
+      } else if (average < 18) {
+        calm += 1;
+        if (calm >= 6 && level > best) {
+          climbed = true;
+          change(level - 1);
+        }
+      } else {
+        calm = 0;
+      }
+    }
+  };
+}
+
+/* Scene ---------------------------------------------------------------------- */
+
+async function mount(onLost) {
+  const [THREE, all] = await Promise.all([import('/vendor/three-gallery-0.170.0-r2.js'), posters()]);
   const items = all.slice(0, 18);
   if (!items.length) throw new Error('No posters to show');
 
@@ -47,42 +112,70 @@ async function mount() {
   tilt.add(spiral);
   scene.add(tilt);
 
+  const gone = new AbortController(); // ends every listener and request at once
+  const { signal } = gone;
   const geometry = new THREE.CylinderGeometry(RADIUS, RADIUS, HEIGHT, 24, 1, true, -ARC / 2, ARC);
-  const loader = new THREE.TextureLoader();
+  const meshes = [];
   let dirty = true;
 
-  const materials = items.map(({ media }) => {
-    const front = new THREE.MeshBasicMaterial({ side: THREE.FrontSide, visible: false });
-    const back = new THREE.MeshBasicMaterial({ side: THREE.BackSide, visible: false, color: 0x34363c });
-    const url = String(media.file_path).replace(/^\/uploads\//, '/img/800/');
-    loader.load(url, (map) => {
-      map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      [front, back].forEach((material) => {
-        material.map = map;
-        material.visible = true;
-        material.needsUpdate = true;
-      });
-      dirty = true;
-      start();
-    });
-    return { front, back };
-  });
+  const quality = createQuality(() => resize());
 
-  // Enough posters above and below that the ends never come into view
-  const fronts = [];
-  for (let i = -items.length - 18; i <= 18; i += 1) {
-    const index = ((i % items.length) + items.length) % items.length;
-    ['front', 'back'].forEach((side) => {
-      const mesh = new THREE.Mesh(geometry, materials[index][side]);
-      mesh.rotation.y = i * STEP;
-      mesh.position.y = i * RISE;
-      spiral.add(mesh);
-      if (side === 'front') {
-        mesh.userData.index = index;
-        fronts.push(mesh);
-      }
+  /* Each image is one instanced mesh; the copies differ only in their matrix */
+  function addPoster(index, texture) {
+    const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>\n  if (!gl_FrontFacing) diffuseColor.rgb *= vec3(${BACK_TINT.join(', ')});`
+      );
+    };
+    const slots = [];
+    for (let i = -items.length - COPIES; i <= COPIES; i += 1) {
+      if (((i % items.length) + items.length) % items.length === index) slots.push(i);
+    }
+    const mesh = new THREE.InstancedMesh(geometry, material, slots.length);
+    const matrix = new THREE.Matrix4();
+    slots.forEach((slot, i) => {
+      mesh.setMatrixAt(i, matrix.makeRotationY(slot * STEP).setPosition(0, slot * RISE, 0));
     });
+    mesh.frustumCulled = false; // its copies always reach across the view
+    mesh.userData.index = index;
+    meshes.push(mesh);
+    return mesh;
+  }
+
+  /** The smallest stored copy that is still sharp on the nearest poster. */
+  function imageWidth() {
+    const near = camera.position.z - RADIUS;
+    const width = (HEIGHT / (2 * HALF_VIEW * near)) * stage.clientHeight * 0.8 * quality.ratio;
+    return [480, 800, 1200].find((size) => size >= width * 0.95) || 1200;
+  }
+
+  async function loadPoster(index, width) {
+    const url = String(items[index].media.file_path).replace(/^\/uploads\//, `/img/${width}/`);
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error('Poster missing: ' + url);
+    // Decoded away from the main thread
+    const bitmap = await createImageBitmap(await response.blob(), { imageOrientation: 'flipY' });
+    if (signal.aborted) return bitmap.close();
+    const texture = new THREE.Texture(bitmap);
+    texture.flipY = false;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    texture.needsUpdate = true;
+    await new Promise(requestAnimationFrame); // one upload per frame
+    if (signal.aborted) return bitmap.close();
+    renderer.initTexture(texture);
+    bitmap.close(); // the graphics card has its own copy now
+    const mesh = addPoster(index, texture);
+    if (meshes.length === 1) await renderer.compileAsync(mesh, camera, scene);
+    if (signal.aborted) return undefined;
+    spiral.add(mesh);
+    stage.classList.add('is-ready');
+    dirty = true;
+    start();
+    return undefined;
   }
 
   /* Motion ------------------------------------------------------------------ */
@@ -95,6 +188,7 @@ async function mount() {
   let frame = 0;
   let last = 0;
   let drag = null;
+  let hover = null;
 
   function draw() {
     angle = ((angle % PERIOD) + PERIOD) % PERIOD;
@@ -105,34 +199,41 @@ async function mount() {
   }
 
   function tick(now) {
-    const delta = last ? Math.min((now - last) / 1000, 0.05) : 0;
+    const elapsed = last ? now - last : 0;
+    const delta = Math.min(elapsed / 1000, 0.05);
     last = now;
+    if (elapsed) quality.frame(elapsed);
     if (!drag) {
       velocity += ((paused ? 0 : CRUISE) - velocity) * Math.min(1, delta * 2.4);
       angle += velocity * delta;
     }
     draw();
+    if (hover) {
+      canvas.style.cursor = posterAt(hover) ? 'pointer' : '';
+      hover = null;
+    }
     const moving = drag || !paused || Math.abs(velocity) > 0.002;
     if (onScreen && !document.hidden && (moving || dirty)) {
       frame = requestAnimationFrame(tick);
     } else {
       frame = 0;
       last = 0;
+      quality.reset();
     }
   }
 
   function start() {
-    if (!frame && onScreen && !document.hidden) frame = requestAnimationFrame(tick);
+    if (!frame && onScreen && !document.hidden && !signal.aborted) frame = requestAnimationFrame(tick);
   }
 
   function resize() {
     const { width, height } = stage.getBoundingClientRect();
     if (!width || !height) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setPixelRatio(quality.ratio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     // Narrow screens step back until the whole ring fits
-    const distance = Math.max(18.5, (RADIUS * 2.3) / (Math.tan((FOV / 2) * Math.PI / 180) * 2 * camera.aspect) + 2);
+    const distance = Math.max(18.5, (RADIUS * 2.3) / (HALF_VIEW * 2 * camera.aspect) + 2);
     camera.position.z = distance;
     scene.fog.near = distance - 4.5;
     scene.fog.far = distance + 8;
@@ -149,8 +250,9 @@ async function mount() {
       1 - ((event.clientY - box.top) / box.height) * 2
     );
     raycaster.setFromCamera(point, camera);
-    const hit = raycaster.intersectObjects(fronts, false)[0];
-    return hit ? items[hit.object.userData.index] : null;
+    const hit = raycaster.intersectObjects(meshes, false)[0];
+    // Anything past the axis is the inside of the far wall, seen through a gap
+    return hit && hit.distance < camera.position.z ? items[hit.object.userData.index] : null;
   }
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -160,10 +262,14 @@ async function mount() {
     stage.classList.add('is-dragging');
     velocity = 0;
     start();
-  });
+  }, { signal });
   canvas.addEventListener('pointermove', (event) => {
     if (!drag) {
-      if (event.pointerType === 'mouse') canvas.style.cursor = posterAt(event) ? 'pointer' : '';
+      if (event.pointerType === 'mouse') {
+        hover = event;
+        dirty = true;
+        start();
+      }
       return;
     }
     const turn = (event.clientX - drag.x) * 0.0062;
@@ -172,36 +278,84 @@ async function mount() {
     velocity = Math.max(-5, Math.min(5, turn / elapsed));
     drag.x = event.clientX;
     drag.time = event.timeStamp;
-  });
+  }, { signal });
   function release(event) {
     if (!drag) return;
     const clicked = event.type === 'pointerup' && Math.abs(event.clientX - drag.from) < 6;
     drag = null;
     stage.classList.remove('is-dragging');
     const entry = clicked && posterAt(event);
-    if (entry) window.location.href = '/projects.html#' + encodeURIComponent(entry.project.slug || '');
+    if (entry) window.location.href = projectUrl(entry);
   }
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerup', release, { signal });
+  canvas.addEventListener('pointercancel', release, { signal });
 
   if (!reduced) {
     pauseButton.hidden = false;
+    pauseButton.textContent = 'Pause';
     pauseButton.addEventListener('click', () => {
       paused = !paused;
       pauseButton.textContent = paused ? 'Play' : 'Pause';
       start();
-    });
+    }, { signal });
   }
 
-  new ResizeObserver(resize).observe(stage);
-  new IntersectionObserver(([entry]) => {
+  const sizeWatch = new ResizeObserver(resize);
+  sizeWatch.observe(stage);
+  const viewWatch = new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting;
     start();
-  }).observe(stage);
-  document.addEventListener('visibilitychange', start);
-  canvas.addEventListener('webglcontextlost', () => { section.hidden = true; });
+  });
+  viewWatch.observe(stage);
+  document.addEventListener('visibilitychange', start, { signal });
+
+  function dispose() {
+    gone.abort();
+    cancelAnimationFrame(frame);
+    sizeWatch.disconnect();
+    viewWatch.disconnect();
+    meshes.forEach((mesh) => {
+      mesh.material.map.dispose();
+      mesh.material.dispose();
+      mesh.dispose();
+    });
+    geometry.dispose();
+    renderer.dispose();
+    canvas.remove();
+    pauseButton.hidden = true;
+    stage.classList.remove('is-ready', 'is-dragging');
+  }
+  canvas.addEventListener('webglcontextlost', () => { dispose(); onLost(); }, { signal });
+
   resize();
-  start();
+  const width = imageWidth();
+  const results = await Promise.allSettled(items.map((item, index) => loadPoster(index, width)));
+  if (!signal.aborted && results.every((result) => result.status === 'rejected')) {
+    dispose();
+    throw results[0].reason;
+  }
+}
+
+/* Without WebGL: the same posters in a row, scrolled by hand -------------------- */
+async function showFlat() {
+  const items = (await posters()).slice(0, 18);
+  if (!items.length) {
+    section.hidden = true;
+    return;
+  }
+  const esc = window.Site.escapeHtml;
+  section.classList.add('spiral--flat');
+  section.querySelector('.spiral-copy p').textContent = 'Select a poster to open its project.';
+  stage.innerHTML = '<ul class="spiral-row" tabindex="0" aria-label="Posters, scroll sideways">' + items.map((entry) =>
+    `<li><a href="${esc(projectUrl(entry))}"><img src="${esc(window.Site.sizedSrc(entry.media.file_path, 480))}" ` +
+    `alt="${esc(entry.media.alt_text || entry.project.title)}" loading="lazy" decoding="async"></a></li>`).join('') + '</ul>';
+}
+
+let attempts = 0;
+function open() {
+  attempts += 1;
+  // A lost graphics context gets two fresh starts before the flat row takes over
+  mount(() => { attempts < 3 ? setTimeout(open, 1000) : showFlat(); }).catch(showFlat);
 }
 
 if (section) {
@@ -209,7 +363,7 @@ if (section) {
   const nearby = new IntersectionObserver((entries) => {
     if (!entries.some((entry) => entry.isIntersecting)) return;
     nearby.disconnect();
-    mount().catch(() => { section.hidden = true; }); // no WebGL: the panel steps aside
-  }, { rootMargin: '300px' });
+    open();
+  }, { rootMargin: '500px' });
   nearby.observe(section);
 }

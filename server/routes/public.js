@@ -5,8 +5,7 @@ const rateLimit = require('express-rate-limit');
 const store = require('../db/store');
 const asyncHandler = require('../lib/asyncHandler');
 const httpError = require('../lib/errors');
-const { buildTree } = require('../lib/categories');
-const { getSettings } = require('../lib/settings');
+const { loaders } = require('../lib/public-data');
 
 const router = express.Router();
 
@@ -18,87 +17,14 @@ const contactLimiter = rateLimit({
   message: { error: 'Too many messages sent. Please try again later.' }
 });
 
-function sortByOrder(list) {
-  return list.sort(
-    (a, b) =>
-      (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0) ||
-      Number(a.id) - Number(b.id)
+Object.entries(loaders).forEach(([name, load]) => {
+  router.get(
+    `/${name}`,
+    asyncHandler(async (req, res) => {
+      res.json(await load());
+    })
   );
-}
-
-async function projectMedia(projectId) {
-  const items = await store.media.find(
-    (item) => Number(item.project_id) === Number(projectId)
-  );
-  sortByOrder(items);
-  return items;
-}
-
-router.get(
-  '/categories',
-  asyncHandler(async (req, res) => {
-    const categories = await store.categories.getAll();
-    res.json({ categories: buildTree(categories, { publishedOnly: true }) });
-  })
-);
-
-router.get(
-  '/clients',
-  asyncHandler(async (req, res) => {
-    const clients = await store.clients.getAll();
-    res.json({ clients: sortByOrder(clients) });
-  })
-);
-
-router.get(
-  '/projects',
-  asyncHandler(async (req, res) => {
-    const projects = await store.projects.find(
-      (project) => project.status === 'published'
-    );
-    sortByOrder(projects);
-    const withMedia = [];
-    for (const project of projects) {
-      withMedia.push({ ...project, media: await projectMedia(project.id) });
-    }
-    res.json({ projects: withMedia });
-  })
-);
-
-router.get(
-  '/experience',
-  asyncHandler(async (req, res) => {
-    const experience = await store.experience.getAll();
-    res.json({ experience: sortByOrder(experience) });
-  })
-);
-
-router.get(
-  '/services',
-  asyncHandler(async (req, res) => {
-    const services = await store.services.find(
-      (service) => service.is_published !== false && service.is_published !== 'false'
-    );
-    res.json({ services: sortByOrder(services) });
-  })
-);
-
-router.get(
-  '/case-studies',
-  asyncHandler(async (req, res) => {
-    const caseStudies = await store.case_studies.find(
-      (item) => item.is_published !== false && item.is_published !== 'false'
-    );
-    res.json({ caseStudies: sortByOrder(caseStudies) });
-  })
-);
-
-router.get(
-  '/settings',
-  asyncHandler(async (req, res) => {
-    res.json({ settings: await getSettings() });
-  })
-);
+});
 
 router.post(
   '/contact',

@@ -313,6 +313,11 @@ html.intro-on .intro {
   background: radial-gradient(75% 65% at 50% 50%, rgba(8, 9, 13, 0.66), rgba(8, 9, 13, 0.92));
 }
 
+/* Slower devices keep the city, the beam and the signal */
+.intro.is-light :is(.intro-fog, .intro-rain) {
+  display: none;
+}
+
 /* 4. Signature -------------------------------------------------------------- */
 .intro-headline {
   position: relative;

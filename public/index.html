@@ -9,9 +9,9 @@
   <meta property="og:description" content="Visual identities, digital campaigns, and compelling brand experiences.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#08090b">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/vendor/fonts/bebas-neue-latin-v16.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/vendor/fonts/inter-latin-v21.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/home.css">
@@ -19,9 +19,12 @@
   <link rel="stylesheet" href="/css/intro.css">
   <script>
     // Opening film: on the first visit and on every refresh. Not when coming back
-    // from another page, following a link to a section, or with reduced motion.
+    // from another page, following a link to a section, with reduced motion, or on
+    // a very slow or data-saving connection.
     (function () {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var net = navigator.connection || {};
+      if (net.saveData || /2g/.test(net.effectiveType)) return; // '3g' covers a lot of ordinary home internet
       var entry = performance.getEntriesByType('navigation')[0];
       var refreshed = !!entry && entry.type === 'reload';
       var seen = true;
@@ -34,7 +37,8 @@
       if (location.hash) history.replaceState(null, '', location.pathname + location.search);
       history.scrollRestoration = 'manual';
       document.documentElement.classList.add('intro-on');
-      window.introFailsafe = setTimeout(function () { document.documentElement.classList.remove('intro-on'); }, 10000);
+      window.introStart = performance.now();
+      window.introFailsafe = setTimeout(function () { document.documentElement.classList.remove('intro-on'); }, 5000);
     })();
   </script>
 </head>
@@ -291,7 +295,6 @@
   </div>
 
   <script src="/vendor/gsap-3.15.1.min.js"></script>
-  <script src="/vendor/ScrollTrigger-3.15.1.min.js"></script>
   <script src="/vendor/lenis-1.3.32.min.js"></script>
   <script src="/js/site.js"></script>
   <script src="/js/index.js"></script>

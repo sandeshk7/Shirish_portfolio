@@ -12,6 +12,7 @@ const compression = require('compression');
 
 const apiRoutes = require('./routes');
 const { createImageResizer } = require('./lib/image-resize');
+const { createPages } = require('./lib/pages');
 
 const ROOT = path.join(__dirname, '..');
 const ADMIN_DIR = path.join(ROOT, 'admin');
@@ -170,6 +171,7 @@ app.use(
 
 // Third-party bundles are versioned in package.json and never change in place.
 app.use('/vendor', express.static(path.join(PUBLIC_DIR, 'vendor'), { maxAge: '30d', immutable: true }));
+app.use('/', createPages(PUBLIC_DIR));
 app.use('/', express.static(PUBLIC_DIR));
 
 app.use((req, res) => {

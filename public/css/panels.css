@@ -650,6 +650,12 @@ main > .spiral {
   height: 100%;
   cursor: grab;
   touch-action: pan-y;
+  opacity: 0;
+  transition: opacity 600ms var(--ease);
+}
+
+.spiral-stage.is-ready canvas {
+  opacity: 1;
 }
 
 .spiral-stage.is-dragging canvas {
@@ -667,6 +673,37 @@ main > .spiral {
   background: color-mix(in srgb, var(--bg) 75%, transparent);
   color: var(--ink);
   font-size: 0.875rem;
+}
+
+/* Shown instead of the 3D view when a browser cannot draw it */
+.spiral-row {
+  display: flex;
+  gap: var(--space-4);
+  height: 100%;
+  padding: var(--space-6) var(--space-5);
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.spiral-row li {
+  flex: none;
+  height: 100%;
+  aspect-ratio: 4 / 5;
+  scroll-snap-align: start;
+}
+
+.spiral-row img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-element);
+  object-fit: cover;
+}
+
+.spiral--flat .spiral-stage {
+  left: calc(34% + 40px);
 }
 
 .spiral-pause[hidden] {
@@ -694,5 +731,9 @@ main > .spiral {
     inset: auto;
     height: 460px;
     margin-top: var(--space-6);
+  }
+
+  .spiral--flat .spiral-stage {
+    left: 0;
   }
 }
